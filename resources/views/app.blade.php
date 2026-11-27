@@ -116,11 +116,18 @@
                     <input class="form-control" type="email" name="email" value="{{ old('email') }}" required
                         autocomplete="email" placeholder="nama@email.com">
                 </label>
-                <label class="kolom-formulir">
-                    <span class="label-formulir">Kata sandi</span>
-                    <input class="form-control" type="password" name="password" required autocomplete="current-password"
-                        placeholder="Minimal 8 karakter">
-                </label>
+                <div class="kolom-formulir">
+                    <label class="label-formulir" for="login-password">Kata sandi</label>
+                    <div class="bungkus-sandi">
+                        <input class="form-control" id="login-password" type="password" name="password" required
+                            autocomplete="current-password" placeholder="Minimal 8 karakter">
+                        <button class="tombol-lihat-sandi" type="button" data-toggle-password aria-label="Tampilkan kata sandi"
+                            aria-pressed="false">
+                            @include('icon', ['name' => 'eye', 'class' => 'ikon-sandi-terlihat'])
+                            @include('icon', ['name' => 'eye-off', 'class' => 'ikon-sandi-tersembunyi'])
+                        </button>
+                    </div>
+                </div>
                 <div class="baris-formulir">
                     <label class="cek-formulir"><input type="checkbox" name="remember" value="1"> Ingat saya</label>
                     <button type="button" class="tautan-formulir" style="border:0;background:none;"
@@ -143,13 +150,31 @@
                         autocomplete="email" placeholder="nama@email.com">
                     <small class="auth-field-help">Gunakan alamat email yang benar, aktif, dan dapat Anda akses. Email ini akan digunakan untuk pemulihan akun jika Anda lupa password.</small>
                 </label>
-                <label class="kolom-formulir"><span class="label-formulir">Kata sandi</span><input class="form-control"
-                        type="password" name="password" required minlength="8" autocomplete="new-password"
-                        placeholder="Minimal 8 karakter"></label>
-                <label class="kolom-formulir"><span class="label-formulir">Konfirmasi kata sandi</span><input
-                        class="form-control" type="password" name="password_confirmation" required minlength="8"
-                        autocomplete="new-password"
-                        placeholder="Ulangi kata sandi"></label>
+                <div class="kolom-formulir">
+                    <label class="label-formulir" for="register-password">Kata sandi</label>
+                    <div class="bungkus-sandi">
+                        <input class="form-control" id="register-password" type="password" name="password" required minlength="8"
+                            autocomplete="new-password" placeholder="Minimal 8 karakter">
+                        <button class="tombol-lihat-sandi" type="button" data-toggle-password aria-label="Tampilkan kata sandi"
+                            aria-pressed="false">
+                            @include('icon', ['name' => 'eye', 'class' => 'ikon-sandi-terlihat'])
+                            @include('icon', ['name' => 'eye-off', 'class' => 'ikon-sandi-tersembunyi'])
+                        </button>
+                    </div>
+                </div>
+                <div class="kolom-formulir">
+                    <label class="label-formulir" for="register-password-confirmation">Konfirmasi kata sandi</label>
+                    <div class="bungkus-sandi">
+                        <input class="form-control" id="register-password-confirmation" type="password"
+                            name="password_confirmation" required minlength="8" autocomplete="new-password"
+                            placeholder="Ulangi kata sandi">
+                        <button class="tombol-lihat-sandi" type="button" data-toggle-password aria-label="Tampilkan kata sandi"
+                            aria-pressed="false">
+                            @include('icon', ['name' => 'eye', 'class' => 'ikon-sandi-terlihat'])
+                            @include('icon', ['name' => 'eye-off', 'class' => 'ikon-sandi-tersembunyi'])
+                        </button>
+                    </div>
+                </div>
                 <div class="cek-formulir">
                     <input type="checkbox" id="persetujuan-daftar" name="terms" value="1" aria-describedby="dokumen-persetujuan" required>
                     <div>
@@ -183,17 +208,31 @@
                         autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
                         placeholder="Masukkan kode OTP dari email">
                 </label>
-                <label class="kolom-formulir">
-                    <span class="label-formulir">Password Baru</span>
-                    <input class="form-control" type="password" name="password" required minlength="8"
-                        autocomplete="new-password"
-                        placeholder="Masukkan password baru">
-                </label>
-                <label class="kolom-formulir">
-                    <span class="label-formulir">Konfirmasi Password Baru</span>
-                    <input class="form-control" type="password" name="password_confirmation" required minlength="8"
-                        autocomplete="new-password" placeholder="Ulangi password baru">
-                </label>
+                <div class="kolom-formulir">
+                    <label class="label-formulir" for="forgot-password">Password Baru</label>
+                    <div class="bungkus-sandi">
+                        <input class="form-control" id="forgot-password" type="password" name="password" required minlength="8"
+                            autocomplete="new-password" placeholder="Masukkan password baru">
+                        <button class="tombol-lihat-sandi" type="button" data-toggle-password aria-label="Tampilkan kata sandi"
+                            aria-pressed="false">
+                            @include('icon', ['name' => 'eye', 'class' => 'ikon-sandi-terlihat'])
+                            @include('icon', ['name' => 'eye-off', 'class' => 'ikon-sandi-tersembunyi'])
+                        </button>
+                    </div>
+                </div>
+                <div class="kolom-formulir">
+                    <label class="label-formulir" for="forgot-password-confirmation">Konfirmasi Password Baru</label>
+                    <div class="bungkus-sandi">
+                        <input class="form-control" id="forgot-password-confirmation" type="password"
+                            name="password_confirmation" required minlength="8" autocomplete="new-password"
+                            placeholder="Ulangi password baru">
+                        <button class="tombol-lihat-sandi" type="button" data-toggle-password aria-label="Tampilkan kata sandi"
+                            aria-pressed="false">
+                            @include('icon', ['name' => 'eye', 'class' => 'ikon-sandi-terlihat'])
+                            @include('icon', ['name' => 'eye-off', 'class' => 'ikon-sandi-tersembunyi'])
+                        </button>
+                    </div>
+                </div>
                 <p class="auth-inline-notice" id="auth-reset-notice" role="status" aria-live="polite" hidden></p>
                 <button class="btn btn-primary btn-full" type="submit" data-auth-reset-password>Ubah</button>
             </form>

@@ -209,6 +209,21 @@ if (formulirMasuk && formulirDaftar) {
 
 document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
+    const tombolLihatSandi = event.target.closest('[data-toggle-password]');
+    if (tombolLihatSandi) {
+        const pembungkus = tombolLihatSandi.closest('.bungkus-sandi');
+        const inputSandi = pembungkus?.querySelector('input[type="password"], input[type="text"]');
+        if (inputSandi instanceof HTMLInputElement) {
+            const tampilkanSandi = inputSandi.type === 'password';
+            inputSandi.type = tampilkanSandi ? 'text' : 'password';
+            tombolLihatSandi.setAttribute('aria-pressed', String(tampilkanSandi));
+            tombolLihatSandi.setAttribute(
+                'aria-label',
+                tampilkanSandi ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+            );
+        }
+    }
+
     const pemicuModal = event.target.closest('[data-auth-open]');
     const tombolTutup = event.target.closest('[data-auth-close]');
     const tombolMode = event.target.closest('[data-auth-mode]');

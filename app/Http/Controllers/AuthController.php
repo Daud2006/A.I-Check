@@ -21,6 +21,10 @@ class AuthController extends Controller
     public function index(): RedirectResponse|View
     {
         if (Auth::check()) {
+            if (Auth::user()?->role === User::ROLE_ADMIN) {
+                return redirect()->route('admin');
+            }
+
             return redirect()->route('home');
         }
 
@@ -84,6 +88,11 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+
+        $user = $request->user();
+        if ($user?->role === User::ROLE_ADMIN) {
+            return redirect()->intended(route('admin'));
+        }
 
         return redirect()->intended(route('home'));
     }
