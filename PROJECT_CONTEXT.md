@@ -54,7 +54,7 @@ API dapat mengembalikan `AI-GENERATED`, `AI-EDITED`, `REAL`, dan `UNCERTAIN`; `E
 | Riwayat | Data berdasarkan pemilik, pencarian, filter, pengurutan, modal, cetak laporan, serta hapus satu atau semua item tersedia di kode |
 | Free dan Premium | Free lima analisis per tujuh hari berjalan, tanpa kuota tamu karena unggah membutuhkan login. Premium memakai batas paket dalam periode yang sama; nilai null berarti tanpa batas. Admin tanpa batas. Hak Premium memerlukan langganan yang berlaku, paket berbayar aktif, dan pembayaran berstatus `paid` |
 | Billing | Katalog, checkout Midtrans Snap, transaksi privat, validasi tanda tangan dan jumlah pembayaran pada webhook, serta perubahan status langganan. Integrasi Midtrans langsung belum diverifikasi |
-| Admin | Dasbor, daftar dan detail pengguna/analisis/transaksi, pengelolaan paket, dan laporan CSV. Rute memerlukan login, dengan pemeriksaan role di controller. Pengelolaan pengguna yang terlihat di rute berupa daftar/detail |
+| Admin | Dasbor, daftar dan detail pengguna/analisis/transaksi, pengelolaan paket, dan laporan CSV. Indikator kesiapan AI Engine memeriksa `/health` dan `/info`, serta menampilkan alasan jika belum siap. Rute memerlukan login, dengan pemeriksaan role di controller. Pengelolaan pengguna yang terlihat di rute berupa daftar/detail |
 | Visualisasi area | Belum ditemukan pada alur deteksi atau riwayat. Rincian yang tersedia berupa skor per model, ambang, basis, dan penanda metadata |
 
 ## Konfigurasi dan cara menjalankan
@@ -72,18 +72,18 @@ $env:AIDETECT_OPERATING_POINT = 'fpr5'
 $env:AIDETECT_THREADS = '4'
 $env:AIDETECT_MAX_BYTES = '10485760'
 $env:AIDETECT_MAX_FILES = '1'
-& $detectorPython -m uvicorn aidetect.api:app --app-dir .\aidetect-engine --host 127.0.0.1 --port 8766 --workers 1
+& $detectorPython -m uvicorn aidetect.api:app --app-dir .\aidetect-engine --host 127.0.0.1 --port 8000 --workers 1
 ```
 
-Periksa endpoint lokal dengan `Invoke-RestMethod http://127.0.0.1:8766/health` dan `Invoke-RestMethod http://127.0.0.1:8766/info`. Kesiapan berarti status `ok`, `models_loaded` benar, dan ensemble sesuai. Contoh Laravel menggunakan `AI_DETECTOR_URL=http://127.0.0.1:8766`, timeout koneksi 5 detik, pemeriksaan health/info masing-masing 5 detik, dan inferensi 65 detik.
+Periksa endpoint lokal dengan `Invoke-RestMethod http://127.0.0.1:8000/health` dan `Invoke-RestMethod http://127.0.0.1:8000/info`. Kesiapan berarti status `ok`, `models_loaded` benar, dan ensemble sesuai. Contoh Laravel menggunakan `AI_DETECTOR_URL=http://127.0.0.1:8000`, timeout koneksi 5 detik, pemeriksaan health/info masing-masing 5 detik, dan inferensi 65 detik.
 
-Di terminal proyek lain, jalankan `composer run dev` untuk memulai `php artisan serve`, `php artisan analyses:work`, dan Vite. Buka `http://127.0.0.1:8000`. Jika website sudah disajikan oleh Laragon, gunakan website tersebut dan jalankan worker tunggal secara terpisah bila belum berjalan. Vite dapat dijalankan dengan `npm run dev` atau gunakan aset dari `npm run build`. Sebelum menerapkan migrasi yang diperlukan pada lingkungan lain, verifikasi koneksi dan status migrasinya.
+Di terminal proyek lain, jalankan `composer run dev` untuk memulai Laravel pada `http://127.0.0.1:8001`, worker `analyses:work`, scheduler, dan Vite. AI Engine tetap berjalan terpisah pada port 8000. Jika website sudah disajikan oleh Laragon, buka dua terminal proyek terpisah dan jalankan `php artisan analyses:work` serta `php artisan schedule:work`; mulai ulang kedua proses setelah Windows/server restart. Vite dapat dijalankan dengan `npm run dev` atau gunakan aset dari `npm run build`. Sebelum menerapkan migrasi yang diperlukan pada lingkungan lain, verifikasi koneksi dan status migrasinya.
 
 ## Pengujian
 
 Untuk pemeriksaan berikutnya gunakan `php artisan test`, `php artisan route:list`, `npm run build`, dan `git diff --check`. Untuk Python gunakan `python -m pytest` dari `aidetect-engine` dengan lingkungan virtualnya. Periksa penanda tes yang memerlukan bobot sebelum memilih pengujian penuh. Uji browser terpisah dapat memakai satu gambar non-sensitif dan membandingkan Hasil Deteksi dengan Riwayat.
 
-Hasil audit: 38 rute Laravel non-vendor terdaftar, 65 berkas PHP lolos lint, dan PHPUnit lulus 117 tes dengan 792 asersi. Tes Laravel dijalankan di salinan sementara dengan SQLite dalam memori dan tanpa membuka konfigurasi privat proyek. Pengujian deteksi dan pembayaran menggunakan simulasi. Build Vite 7.3.6 berhasil dengan output sementara, dan `git diff --check` bersih. Python lulus 255 tes di luar `tests/test_api.py`. Suite API mengumpulkan 13 kasus, tetapi tertahan pada tes pertama (`test_health_reports_ready`) dan dihentikan. Penyebabnya belum dipastikan. Pada pemeriksaan port, tidak teramati listener di port default 8766. Engine dengan bobot asli, alur browser, worker nyata, pengiriman OTP, dan Midtrans langsung belum diverifikasi.
+Hasil audit sebelumnya: 38 rute Laravel non-vendor terdaftar, 65 berkas PHP lolos lint, dan PHPUnit lulus 117 tes dengan 792 asersi. Tes Laravel dijalankan di salinan sementara dengan SQLite dalam memori dan tanpa membuka konfigurasi privat proyek. Pengujian deteksi dan pembayaran menggunakan simulasi. Build Vite 7.3.6 berhasil dengan output sementara, dan `git diff --check` bersih. Python lulus 255 tes di luar `tests/test_api.py`. Suite API mengumpulkan 13 kasus, tetapi tertahan pada tes pertama (`test_health_reports_ready`) dan dihentikan. Penyebabnya belum dipastikan. Saat audit tersebut, tidak teramati listener pada port lama 8766; pemeriksaan lanjutan kemudian mengonfirmasi engine aktif pada port 8000. Engine dengan bobot asli, alur browser, worker nyata, pengiriman OTP, dan Midtrans langsung belum diverifikasi.
 
 ## Git, risiko, dan bagian yang perlu dijaga
 

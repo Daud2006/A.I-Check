@@ -153,8 +153,8 @@ class MidtransNotificationProcessor
         }
 
         $endsAt = match ($interval) {
-            'monthly' => $startsAt->addMonthNoOverflow(),
-            'yearly' => $startsAt->addYearNoOverflow(),
+            'monthly' => $startsAt->addDays(30),
+            'yearly' => $startsAt->addDays(365),
             default => throw new RuntimeException('The purchased plan does not have a supported billing interval.'),
         };
 

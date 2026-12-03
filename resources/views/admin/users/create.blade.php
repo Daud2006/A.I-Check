@@ -24,16 +24,34 @@
                     @error('email') <span class="admin-form-error">{{ $message }}</span> @enderror
                 </label>
                 @unless(isset($editingUser))
-                <label class="admin-filter-field">
-                    <span class="admin-filter-label">Kata sandi awal</span>
-                    <input type="password" name="password" class="admin-filter-control" minlength="8" autocomplete="new-password" aria-describedby="aturan-kata-sandi" required>
+                <div class="admin-filter-field">
+                    <label class="admin-filter-label" for="admin-new-password">Kata sandi awal</label>
+                    <div class="bungkus-sandi">
+                        <input id="admin-new-password" type="password" name="password" class="admin-filter-control"
+                            minlength="8" autocomplete="new-password" aria-describedby="aturan-kata-sandi" required>
+                        <button class="tombol-lihat-sandi" type="button" data-password-toggle
+                            aria-controls="admin-new-password" aria-label="Tampilkan kata sandi"
+                            title="Tampilkan kata sandi" aria-pressed="false">
+                            <span data-password-eye="hidden">@include('icon', ['name' => 'eye-off', 'class' => 'icon-sm'])</span>
+                            <span data-password-eye="visible" hidden>@include('icon', ['name' => 'eye', 'class' => 'icon-sm'])</span>
+                        </button>
+                    </div>
                     <span id="aturan-kata-sandi" class="admin-table-secondary">Minimal 8 karakter, termasuk huruf dan angka.</span>
                     @error('password') <span class="admin-form-error">{{ $message }}</span> @enderror
-                </label>
-                <label class="admin-filter-field">
-                    <span class="admin-filter-label">Ulangi kata sandi awal</span>
-                    <input type="password" name="password_confirmation" class="admin-filter-control" minlength="8" autocomplete="new-password" required>
-                </label>
+                </div>
+                <div class="admin-filter-field">
+                    <label class="admin-filter-label" for="admin-new-password-confirmation">Ulangi kata sandi awal</label>
+                    <div class="bungkus-sandi">
+                        <input id="admin-new-password-confirmation" type="password" name="password_confirmation"
+                            class="admin-filter-control" minlength="8" autocomplete="new-password" required>
+                        <button class="tombol-lihat-sandi" type="button" data-password-toggle
+                            aria-controls="admin-new-password-confirmation" aria-label="Tampilkan kata sandi"
+                            title="Tampilkan kata sandi" aria-pressed="false">
+                            <span data-password-eye="hidden">@include('icon', ['name' => 'eye-off', 'class' => 'icon-sm'])</span>
+                            <span data-password-eye="visible" hidden>@include('icon', ['name' => 'eye', 'class' => 'icon-sm'])</span>
+                        </button>
+                    </div>
+                </div>
                 @endunless
                 <div class="admin-filter-actions"><button type="submit" class="btn btn-primary">{{ isset($editingUser) ? 'Simpan perubahan' : 'Buat akun' }}</button></div>
             </form>

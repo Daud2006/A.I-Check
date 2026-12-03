@@ -16,8 +16,14 @@ class MidtransSnapClient
     public function assertConfigured(): void
     {
         $serverKey = config('midtrans.server_key');
+        $production = (bool) config('midtrans.is_production');
+        $expectedPrefix = $production ? 'Mid-server-' : 'SB-Mid-server-';
 
-        if (! is_string($serverKey) || trim($serverKey) === '') {
+        if (
+            ! is_string($serverKey)
+            || trim($serverKey) === ''
+            || ! str_starts_with(trim($serverKey), $expectedPrefix)
+        ) {
             throw new RuntimeException('Konfigurasi Midtrans belum lengkap.');
         }
     }

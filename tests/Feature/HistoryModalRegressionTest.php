@@ -13,5 +13,10 @@ class HistoryModalRegressionTest extends TestCase
         $this->assertNotFalse($css);
         $this->assertStringContainsString('.detail-modal[hidden]', $css);
         $this->assertStringContainsString('display: none', $css);
+        $this->assertStringNotContainsString('body.cetak-laporan-riwayat .kerangka-situs,', $css);
+        $this->assertStringContainsString(
+            'body.cetak-laporan-riwayat .konten-utama > :not(#modal-detail-riwayat)',
+            $css,
+        );
     }
 }

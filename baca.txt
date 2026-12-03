@@ -18,7 +18,7 @@ $env:AIDETECT_OPERATING_POINT = 'fpr5'
 $env:AIDETECT_THREADS = '4'
 $env:AIDETECT_MAX_BYTES = '10485760'
 $env:AIDETECT_MAX_FILES = '1'
-& $detectorPython -m uvicorn aidetect.api:app --app-dir '.\aidetect-engine' --host 127.0.0.1 --port 8766 --workers 1
+& $detectorPython -m uvicorn aidetect.api:app --app-dir '.\aidetect-engine' --host 127.0.0.1 --port 8000 --workers 1
 ```
 
 ## Terminal 2 — Nyalakan website
@@ -33,7 +33,7 @@ $env:Path = 'C:\laragon\bin\php\php-8.3.30-Win32-vs16-x64;' + $env:Path
 composer run start:local
 ```
 
-Buka http://127.0.0.1:8000 di browser. Untuk berhenti, tekan Ctrl+C di
+Buka http://127.0.0.1:8001 di browser. Untuk berhenti, tekan Ctrl+C di
 masing-masing terminal.
 
 Jika diminta membuat aset, jalankan npm.cmd run build dari folder proyek,

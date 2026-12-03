@@ -13,8 +13,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -147,9 +147,11 @@ class AdminController extends Controller
             }
         }
 
+        $detectorStatus = $detector->readinessStatus();
+
         return view('admin.index', [
             'dashboardError' => $dashboardError,
-            'detectorReady' => $detector->isReady(),
+            'detectorStatus' => $detectorStatus,
             'todayOutcomes' => $todayOutcomes,
             'freeUserCount' => $freeUserCount,
             'monthlyRevenue' => $monthlyRevenue,

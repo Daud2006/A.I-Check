@@ -51,6 +51,10 @@ class MidtransWebhookController extends Controller
 
         try {
             $processor->process($validated);
+            Log::info('Verified Midtrans payment notification processed.', [
+                'order_id' => $validated['order_id'],
+                'transaction_status' => $validated['transaction_status'],
+            ]);
         } catch (ModelNotFoundException) {
             return response()->json(['message' => 'Payment reference not found.'], 404);
         } catch (InvalidArgumentException $exception) {

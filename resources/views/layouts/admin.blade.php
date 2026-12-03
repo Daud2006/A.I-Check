@@ -10,7 +10,11 @@
     @vite(['resources/css/admin.css', 'resources/js/admin.js'])
 </head>
 
-<body class="admin-body">
+<body
+    class="admin-body"
+    data-admin-status="{{ session('status', '') }}"
+    data-admin-validation-errors="{{ implode("\n", $errors->all()) }}"
+>
     <div class="admin-shell" id="admin-shell">
         <header class="admin-topbar">
             <button
@@ -91,7 +95,7 @@
                         @include('icon', ['name' => 'home'])
                         <span class="admin-nav-label">Back to Website</span>
                     </a>
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form method="POST" action="{{ route('logout') }}" data-confirm-logout>
                         @csrf
                         <button type="submit" class="admin-nav-link admin-logout">
                             @include('icon', ['name' => 'logout'])

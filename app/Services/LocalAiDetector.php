@@ -31,15 +31,67 @@ class LocalAiDetector
         'haywoodsloan' => 'apache-2.0',
     ];
 
-    public function isReady(): bool
+    /**
+     * @return array{state: 'ready'|'partial'|'not_ready', message: string}
+     */
+    public function readinessStatus(): array
     {
+        $url = trim((string) config('services.ai_detector.url'));
+
         try {
             $configuration = $this->detectorConfiguration();
             $configuration['connect_timeout'] = min(2, $configuration['connect_timeout']);
 
-            return $this->healthIsReady($this->getLocalResponse($configuration, '/health', 2, 'health'));
-        } catch (ImageClassificationException) {
-            return false;
+            $health = $this->getLocalResponse($configuration, '/health', 2, 'health');
+            if (! $this->healthIsReady($health)) {
+                return [
+                    'state' => 'not_ready',
+                    'message' => $this->healthFailureMessage($health),
+                ];
+            }
+
+            $info = $this->getLocalResponse($configuration, '/info', 2, 'info');
+            if (! $info->successful()) {
+                return [
+                    'state' => 'not_ready',
+                    'message' => $this->responseFailureMessage('/info', $info),
+                ];
+            }
+
+            $payload = $info->json();
+            $ensembleProblem = $this->permissiveEnsembleProblem($payload);
+            if ($ensembleProblem !== null) {
+                $ensemble = is_array($payload) && is_array($payload['ensemble'] ?? null)
+                    ? array_values(array_filter($payload['ensemble'], 'is_string'))
+                    : [];
+                $availableModels = array_intersect(self::EXPECTED_ENSEMBLE, $ensemble);
+
+                return [
+                    'state' => count($availableModels) > 0
+                        && count($availableModels) < count(self::EXPECTED_ENSEMBLE)
+                        ? 'partial'
+                        : 'not_ready',
+                    'message' => $ensembleProblem,
+                ];
+            }
+
+            return [
+                'state' => 'ready',
+                'message' => 'API merespons dan seluruh model ensemble yang diwajibkan tersedia.',
+            ];
+        } catch (ImageClassificationException $exception) {
+            $previous = $exception->getPrevious();
+            $cause = $previous === null ? '' : ' '.$previous->getMessage();
+
+            return [
+                'state' => 'not_ready',
+                'message' => sprintf(
+                    'Tidak dapat memeriksa AI Engine di %s: %s%s',
+                    $url,
+                    $exception->getMessage(),
+                    $cause,
+                ),
+            ];
         }
     }
 
@@ -154,13 +206,50 @@ class LocalAiDetector
             && ($payload['models_loaded'] ?? null) === true;
     }
 
+    private function healthFailureMessage(Response $health): string
+    {
+        $payload = $health->json();
+        $error = is_array($payload) && is_string($payload['error'] ?? null)
+            ? trim($payload['error'])
+            : '';
+
+        if ($error !== '') {
+            return sprintf('/health HTTP %d: %s', $health->status(), $error);
+        }
+
+        if (is_array($payload) && ($payload['models_loaded'] ?? null) === false) {
+            $status = is_string($payload['status'] ?? null) ? $payload['status'] : 'tidak diketahui';
+
+            return sprintf(
+                '/health merespons HTTP %d dengan status "%s", tetapi models_loaded=false dan API tidak memberi detail error.',
+                $health->status(),
+                $status,
+            );
+        }
+
+        return $this->responseFailureMessage('/health', $health);
+    }
+
+    private function responseFailureMessage(string $endpoint, Response $response): string
+    {
+        $payload = $response->json();
+        $detail = is_array($payload)
+            ? ($payload['detail'] ?? $payload['error'] ?? null)
+            : null;
+
+        if (is_string($detail) && trim($detail) !== '') {
+            return sprintf('%s HTTP %d: %s', $endpoint, $response->status(), trim($detail));
+        }
+
+        return sprintf('%s mengembalikan HTTP %d tanpa detail error.', $endpoint, $response->status());
+    }
+
     private function getLocalResponse(
         array $configuration,
         string $path,
         int $timeout,
         string $stage,
-    ): Response
-    {
+    ): Response {
         try {
             return $this->localRequest($configuration, $timeout)
                 ->get($configuration['url'].$path);
@@ -229,29 +318,69 @@ class LocalAiDetector
 
     private function isPermissiveEnsemble(mixed $info): bool
     {
-        if (! is_array($info) || ! is_array($info['ensemble'] ?? null) || ! is_array($info['licences'] ?? null)) {
-            return false;
+        return $this->permissiveEnsembleProblem($info) === null;
+    }
+
+    private function permissiveEnsembleProblem(mixed $info): ?string
+    {
+        if (! is_array($info)) {
+            return '/info tidak mengembalikan objek JSON yang valid.';
+        }
+
+        if (! is_array($info['ensemble'] ?? null) || ! is_array($info['licences'] ?? null)) {
+            return '/info tidak memuat daftar ensemble atau lisensi model.';
         }
 
         $ensemble = $info['ensemble'];
-        if (count($ensemble) !== count(self::EXPECTED_ENSEMBLE)) {
-            return false;
+        foreach ($ensemble as $model) {
+            if (! is_string($model)) {
+                return '/info memuat nama model ensemble yang tidak valid.';
+            }
         }
 
         sort($ensemble);
         if ($ensemble !== self::EXPECTED_ENSEMBLE) {
-            return false;
+            $missing = array_values(array_diff(self::EXPECTED_ENSEMBLE, $ensemble));
+            $unexpected = array_values(array_diff($ensemble, self::EXPECTED_ENSEMBLE));
+            $details = [];
+
+            if ($missing !== []) {
+                $details[] = 'model wajib tidak tersedia: '.implode(', ', $missing);
+            }
+
+            if ($unexpected !== []) {
+                $details[] = 'model di luar ensemble yang diizinkan: '.implode(', ', $unexpected);
+            }
+
+            if ($details === []) {
+                $details[] = 'daftar model mengandung duplikasi atau jumlahnya tidak sesuai';
+            }
+
+            return 'Ensemble tidak sesuai: '.implode('; ', $details).'.';
         }
 
         foreach (self::EXPECTED_LICENSES as $backend => $license) {
             if (strtolower((string) ($info['licences'][$backend] ?? '')) !== $license) {
-                return false;
+                return sprintf(
+                    'Lisensi model %s tidak sesuai (diharapkan %s).',
+                    $backend,
+                    $license,
+                );
             }
         }
 
-        return is_string($info['version'] ?? null)
-            && is_array($info['available_operating_points'] ?? null)
-            && in_array('fpr5', $info['available_operating_points'], true);
+        if (! is_string($info['version'] ?? null)) {
+            return '/info tidak melaporkan versi AI Engine.';
+        }
+
+        if (
+            ! is_array($info['available_operating_points'] ?? null)
+            || ! in_array('fpr5', $info['available_operating_points'], true)
+        ) {
+            return '/info tidak melaporkan operating point fpr5 yang diwajibkan.';
+        }
+
+        return null;
     }
 
     private function normalizePrediction(mixed $payload, mixed $info, string $stage): array
@@ -313,6 +442,20 @@ class LocalAiDetector
                 'per_model' => array_map('floatval', $result['per_model']),
                 'metadata_says_ai' => $result['metadata_says_ai'],
                 'metadata_generator' => $result['metadata_generator'],
+                'metadata_summary' => is_array($result['metadata'] ?? null)
+                    ? array_intersect_key($result['metadata'], array_flip([
+                        'metadata_scanned',
+                        'format',
+                        'width',
+                        'height',
+                        'file_size_bytes',
+                        'camera',
+                        'dates',
+                        'software',
+                        'generator',
+                        'provenance',
+                    ]))
+                    : null,
                 'truncated' => $result['truncated'],
                 'elapsed_ms' => (float) $payload['elapsed_ms'],
             ],

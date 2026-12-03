@@ -12,9 +12,16 @@
             </div>
         </div>
 
-        @if (! $dashboardError && ! $detectorReady)
-            <p class="admin-status-note" role="status">AI Engine belum siap.</p>
-        @endif
+        <p class="admin-status-note" role="status">
+            @if ($detectorStatus['state'] === 'ready')
+                AI Engine siap.
+            @elseif ($detectorStatus['state'] === 'partial')
+                AI Engine sebagian bermasalah.
+            @else
+                AI Engine tidak siap.
+            @endif
+            {{ $detectorStatus['message'] }}
+        </p>
 
         @if ($dashboardError)
             <div class="admin-dashboard-error" role="alert">

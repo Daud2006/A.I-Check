@@ -23,7 +23,7 @@ class ImageCheckerTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const DETECTOR_URL = 'http://127.0.0.1:8766';
+    private const DETECTOR_URL = 'http://127.0.0.1:8000';
 
     private const MODEL_ID = 'simple_ai_image_detector';
 
@@ -98,6 +98,47 @@ class ImageCheckerTest extends TestCase
             && $request->isMultipart()
             && $request->hasFile('files', filename: 'poster.png'));
         Http::assertSentCount(3);
+    }
+
+    public function test_technical_metadata_summary_is_preserved_for_history_reports(): void
+    {
+        Storage::fake('image-analyses');
+        $metadata = [
+            'metadata_scanned' => true,
+            'format' => 'JPEG',
+            'width' => 1200,
+            'height' => 800,
+            'file_size_bytes' => 12345,
+            'camera' => ['make' => 'Example Camera', 'model' => 'Model X', 'lens' => null],
+            'dates' => ['captured' => '2026-12-01 10:00:00'],
+            'software' => 'Example Editor',
+            'generator' => null,
+            'provenance' => [
+                'c2pa_present' => true,
+                'c2pa_generator' => 'Example Generator',
+                'c2pa_actions' => ['opened', 'edited'],
+                'digital_source_type' => 'trainedAlgorithmicMedia',
+            ],
+        ];
+        $this->fakeDetectorPayload($this->detectorPayload(['metadata' => $metadata]));
+        $user = User::factory()->create();
+
+        $upload = $this->actingAs($user)
+            ->postJson(route('checker.analyses.store'), [
+                'image' => UploadedFile::fake()->image('metadata.png'),
+            ])
+            ->assertAccepted();
+
+        $this->processAnalysis($upload->json('id'));
+
+        $this->getJson(route('checker.analyses.show', $upload->json('id')))
+            ->assertOk()
+            ->assertJsonPath('prediction_details.metadata_summary.format', 'JPEG')
+            ->assertJsonPath('prediction_details.metadata_summary.provenance.c2pa_present', true);
+
+        $history = $this->get(route('history'))->assertOk();
+        $history->assertSee('metadata_summary', false);
+        $history->assertSee('Example Camera');
     }
 
     public function test_guest_can_try_once_without_creating_history_or_retaining_the_image(): void
@@ -254,6 +295,142 @@ class ImageCheckerTest extends TestCase
             ->assertDontSee('connection refused');
 
         $this->assertFailedWithoutPrediction(ImageAnalysis::query()->findOrFail($response->json('id')));
+    }
+
+    public function test_temporary_detector_outage_retries_and_completes_the_same_analysis_once(): void
+    {
+        Storage::fake('image-analyses');
+        $user = User::factory()->create();
+        $healthAttempts = 0;
+        $info = [
+            'version' => '0.1.0',
+            'ensemble' => ['clip-probe', 'commforensics224', 'commforensics384', 'haywoodsloan'],
+            'licences' => [
+                'commforensics224' => 'MIT',
+                'commforensics384' => 'MIT',
+                'haywoodsloan' => 'Apache-2.0',
+            ],
+            'available_operating_points' => ['balanced', 'fpr1', 'fpr5', 'fpr10'],
+        ];
+        $payload = $this->detectorPayload();
+
+        Http::fake(function (HttpRequest $request) use (&$healthAttempts, $info, $payload) {
+            $path = parse_url($request->url(), PHP_URL_PATH);
+
+            if ($path === '/health' && ++$healthAttempts === 1) {
+                throw new ConnectionException('temporary connection failure');
+            }
+
+            if ($path === '/health') {
+                return Http::response(['status' => 'ok', 'models_loaded' => true]);
+            }
+
+            return Http::response($path === '/info' ? $info : $payload);
+        });
+
+        $upload = $this->actingAs($user)
+            ->postJson(route('checker.analyses.store'), [
+                'image' => UploadedFile::fake()->image('retry.png'),
+            ])
+            ->assertAccepted()
+            ->assertJsonPath('status', 'pending');
+        $analysisId = $upload->json('id');
+
+        $this->runAnalysisWorkerOnce();
+        $this->assertDatabaseHas('image_analyses', ['id' => $analysisId, 'status' => 'processing']);
+        $this->assertDatabaseHas('jobs', ['queue' => 'default', 'attempts' => 1]);
+        $this->assertDatabaseCount('usage_records', 1);
+        $this->assertDatabaseCount('failed_jobs', 0);
+
+        $this->travel(5)->seconds();
+        $this->runAnalysisWorkerOnce();
+
+        $this->getJson(route('checker.analyses.show', $analysisId))
+            ->assertOk()
+            ->assertJsonPath('status', 'completed')
+            ->assertJsonPath('result_label', 'AI-GENERATED');
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseCount('failed_jobs', 0);
+        $this->assertDatabaseCount('usage_records', 1);
+        Http::assertSentCount(3);
+    }
+
+    public function test_temporary_outage_is_recorded_after_five_bounded_attempts(): void
+    {
+        Storage::fake('image-analyses');
+        $user = User::factory()->create();
+        $healthAttempts = 0;
+        Http::fake(function () use (&$healthAttempts) {
+            $healthAttempts++;
+
+            throw new ConnectionException('temporary connection failure');
+        });
+
+        $upload = $this->actingAs($user)
+            ->postJson(route('checker.analyses.store'), [
+                'image' => UploadedFile::fake()->image('unavailable.png'),
+            ])
+            ->assertAccepted();
+        $analysisId = $upload->json('id');
+        $backoff = [5, 15, 30, 60];
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $this->runAnalysisWorkerOnce();
+
+            if ($attempt < 5) {
+                $this->assertDatabaseHas('jobs', ['queue' => 'default', 'attempts' => $attempt]);
+                $this->travel($backoff[$attempt - 1])->seconds();
+            }
+        }
+
+        $this->assertDatabaseHas('image_analyses', ['id' => $analysisId, 'status' => 'failed']);
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseHas('failed_jobs', ['queue' => 'default']);
+        $this->assertDatabaseMissing('usage_records', ['image_analysis_id' => $analysisId]);
+        $this->assertStringContainsString(
+            'API deteksi AI lokal tidak dapat dihubungi.',
+            (string) DB::table('failed_jobs')->value('exception'),
+        );
+        $this->assertSame(5, $healthAttempts);
+    }
+
+    public function test_permanent_detector_validation_failure_is_not_retried(): void
+    {
+        Storage::fake('image-analyses');
+        $user = User::factory()->create();
+        $info = [
+            'version' => '0.1.0',
+            'ensemble' => ['clip-probe', 'commforensics224', 'commforensics384', 'haywoodsloan'],
+            'licences' => [
+                'commforensics224' => 'MIT',
+                'commforensics384' => 'MIT',
+                'haywoodsloan' => 'Apache-2.0',
+            ],
+            'available_operating_points' => ['balanced', 'fpr1', 'fpr5', 'fpr10'],
+        ];
+
+        Http::fake(function (HttpRequest $request) use ($info) {
+            return match (parse_url($request->url(), PHP_URL_PATH)) {
+                '/health' => Http::response(['status' => 'ok', 'models_loaded' => true]),
+                '/info' => Http::response($info),
+                default => Http::response(['error' => 'Invalid image'], 422),
+            };
+        });
+
+        $upload = $this->actingAs($user)
+            ->postJson(route('checker.analyses.store'), [
+                'image' => UploadedFile::fake()->image('invalid.png'),
+            ])
+            ->assertAccepted();
+        $analysisId = $upload->json('id');
+
+        $this->runAnalysisWorkerOnce();
+
+        $this->assertDatabaseHas('image_analyses', ['id' => $analysisId, 'status' => 'failed']);
+        $this->assertDatabaseCount('jobs', 0);
+        $this->assertDatabaseHas('failed_jobs', ['queue' => 'default']);
+        $this->assertDatabaseMissing('usage_records', ['image_analysis_id' => $analysisId]);
+        Http::assertSentCount(3);
     }
 
     public function test_invalid_detector_configuration_sends_no_request(): void
@@ -460,7 +637,7 @@ class ImageCheckerTest extends TestCase
 
         Log::shouldReceive('error')
             ->once()
-            ->with('Unable to complete queued image classification.', Mockery::type('array'));
+            ->with('Queued image analysis job failed.', Mockery::type('array'));
 
         $response = $this->uploadImage()
             ->assertOk()
@@ -486,6 +663,18 @@ class ImageCheckerTest extends TestCase
     {
         DB::table('jobs')->where('payload', 'like', '%"analysisId":'.$analysisId.'%')->delete();
         ClassifyImageAnalysis::dispatchSync($analysisId);
+    }
+
+    private function runAnalysisWorkerOnce(): void
+    {
+        $this->artisan('queue:work', [
+            'connection' => 'database',
+            '--once' => true,
+            '--queue' => 'premium,default',
+            '--sleep' => 0,
+            '--tries' => 5,
+            '--timeout' => 85,
+        ])->assertExitCode(0);
     }
 
     public function test_recovery_releases_quota_only_for_stale_unfinished_analyses(): void

@@ -9,15 +9,28 @@ use App\Models\Subscription;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class AdminDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const DETECTOR_URL = 'http://127.0.0.1:8000';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['services.ai_detector.url' => self::DETECTOR_URL]);
+        Http::preventStrayRequests();
+    }
+
     public function test_admin_dashboard_aggregates_real_usage_subscription_and_paid_payment_data(): void
     {
+        $this->fakeDetector(['status' => 'unavailable', 'models_loaded' => false], 503);
         $this->travelTo(Carbon::parse('2026-11-06 15:00:00'));
         config(['session.driver' => 'database']);
 
@@ -107,6 +120,7 @@ class AdminDashboardTest extends TestCase
             ->assertViewHas('successfulPaymentCount', 3)
             ->assertViewHas('pendingPaymentCount', 1)
             ->assertViewHas('dashboardError', null)
+            ->assertSee('data-confirm-logout', false)
             ->assertSee('Pengguna terbaru')
             ->assertSee('Analisis terbaru')
             ->assertSee('Premium User')
@@ -131,6 +145,7 @@ class AdminDashboardTest extends TestCase
 
     public function test_admin_dashboard_shows_empty_states_when_there_is_no_activity_data(): void
     {
+        $this->fakeDetector(['status' => 'unavailable', 'models_loaded' => false], 503);
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
 
         $this->actingAs($admin)
@@ -146,6 +161,7 @@ class AdminDashboardTest extends TestCase
 
     public function test_online_users_metric_is_unavailable_when_sessions_are_not_database_backed(): void
     {
+        $this->fakeDetector(['status' => 'unavailable', 'models_loaded' => false], 503);
         config(['session.driver' => 'file']);
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
 
@@ -155,6 +171,91 @@ class AdminDashboardTest extends TestCase
             ->assertViewHas('onlineUsersAvailable', false)
             ->assertViewHas('onlineUsersCount', null)
             ->assertSee('Tidak tersedia');
+    }
+
+    public function test_admin_reports_ready_only_when_health_and_the_required_ensemble_are_valid(): void
+    {
+        $this->fakeDetector(['status' => 'ok', 'models_loaded' => true]);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $this->actingAs($admin)
+            ->get(route('admin'))
+            ->assertOk()
+            ->assertSee('AI Engine siap.')
+            ->assertViewHas('detectorStatus', fn (array $status): bool => $status['state'] === 'ready');
+
+        Http::assertSent(fn (HttpRequest $request): bool => $request->url() === self::DETECTOR_URL.'/health');
+        Http::assertSent(fn (HttpRequest $request): bool => $request->url() === self::DETECTOR_URL.'/info');
+        Http::assertSentCount(2);
+    }
+
+    public function test_admin_shows_the_model_load_error_when_health_is_not_ready(): void
+    {
+        $this->fakeDetector([
+            'status' => 'unavailable',
+            'models_loaded' => false,
+            'error' => 'OSError: required checkpoint missing',
+        ], 503);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $this->actingAs($admin)
+            ->get(route('admin'))
+            ->assertOk()
+            ->assertSee('AI Engine tidak siap.')
+            ->assertSee('OSError: required checkpoint missing')
+            ->assertViewHas('detectorStatus', fn (array $status): bool => $status['state'] === 'not_ready');
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_admin_reports_a_partial_ensemble_instead_of_ready(): void
+    {
+        $info = $this->readyDetectorInfo();
+        $info['ensemble'] = array_values(array_diff($info['ensemble'], ['clip-probe']));
+        $this->fakeDetector(['status' => 'ok', 'models_loaded' => true], 200, $info);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+
+        $this->actingAs($admin)
+            ->get(route('admin'))
+            ->assertOk()
+            ->assertSee('AI Engine sebagian bermasalah.')
+            ->assertSee('clip-probe')
+            ->assertViewHas('detectorStatus', fn (array $status): bool => $status['state'] === 'partial');
+    }
+
+    private function fakeDetector(
+        array $health,
+        int $healthStatus = 200,
+        ?array $info = null,
+        int $infoStatus = 200,
+    ): void {
+        $info ??= $this->readyDetectorInfo();
+
+        Http::fake(function (HttpRequest $request) use ($health, $healthStatus, $info, $infoStatus) {
+            if ($request->url() === self::DETECTOR_URL.'/health') {
+                return Http::response($health, $healthStatus);
+            }
+
+            if ($request->url() === self::DETECTOR_URL.'/info') {
+                return Http::response($info, $infoStatus);
+            }
+
+            return Http::response([], 404);
+        });
+    }
+
+    private function readyDetectorInfo(): array
+    {
+        return [
+            'version' => '0.1.0',
+            'ensemble' => ['clip-probe', 'commforensics224', 'commforensics384', 'haywoodsloan'],
+            'licences' => [
+                'commforensics224' => 'MIT',
+                'commforensics384' => 'MIT',
+                'haywoodsloan' => 'Apache-2.0',
+            ],
+            'available_operating_points' => ['balanced', 'fpr1', 'fpr5', 'fpr10'],
+        ];
     }
 
     private function createAnalysis(User $user, string $status, Carbon $createdAt): ImageAnalysis

@@ -21,8 +21,11 @@ use RuntimeException;
 
 class BillingController extends Controller
 {
-    public function plans(Request $request, AnalysisQuotaService $quota): View
-    {
+    public function plans(
+        Request $request,
+        AnalysisQuotaService $quota,
+        MidtransSnapClient $midtrans,
+    ): View {
         $plans = Plan::query()
             ->where('is_active', true)
             ->where('price', '>', 0)
@@ -34,12 +37,18 @@ class BillingController extends Controller
 
         $user = $request->user();
 
+        try {
+            $midtrans->assertConfigured();
+            $midtransConfigured = true;
+        } catch (RuntimeException) {
+            $midtransConfigured = false;
+        }
+
         return view('plans.index', [
             'plans' => $plans,
             'account' => $user ? $quota->accountSummary($user) : null,
             'freeLimit' => AnalysisQuotaService::FREE_WEEKLY_LIMIT,
-            'midtransConfigured' => is_string(config('midtrans.server_key'))
-                && trim((string) config('midtrans.server_key')) !== '',
+            'midtransConfigured' => $midtransConfigured,
         ]);
     }
 
@@ -145,7 +154,7 @@ class BillingController extends Controller
                 $payment,
                 $plan,
                 $user,
-                route('transactions.index'),
+                route('transactions.show', $payment),
                 $validated['payment_method'] ?? null
             );
         } catch (RuntimeException $exception) {
@@ -170,6 +179,7 @@ class BillingController extends Controller
             Log::warning('Unable to create Midtrans checkout session.', [
                 'payment_id' => $payment->getKey(),
                 'exception_class' => $exception::class,
+                'reason' => $exception->getMessage(),
             ]);
 
             return back()->withErrors([
@@ -277,7 +287,12 @@ class BillingController extends Controller
                             return false;
                         }
 
-                        $checkout = $midtrans->createCheckout($payment, $plan, $request->user(), route('transactions.index'));
+                        $checkout = $midtrans->createCheckout(
+                            $payment,
+                            $plan,
+                            $request->user(),
+                            route('transactions.show', $payment)
+                        );
                         $payment->checkout_url = $checkout['redirect_url'];
                         $payment->save();
 

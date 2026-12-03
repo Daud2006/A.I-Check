@@ -16,7 +16,8 @@
                 <div class="admin-filter-actions">
                     <a href="{{ route('admin.users.edit', $user->id) }}" class="btn btn-secondary">Edit akun</a>
                     @if ($user->disabled_at)
-                        <form method="POST" action="{{ route('admin.users.enable', $user->id) }}">
+                        <form method="POST" action="{{ route('admin.users.enable', $user->id) }}"
+                            data-confirm-admin-action="Aktifkan kembali akun {{ $user->name }}?">
                             @csrf
                             @method('PATCH')
                             <button type="submit" class="btn btn-primary">Aktifkan kembali</button>

@@ -3,6 +3,7 @@
 @import "./tata-letak.css";
 @import "./komponen/tombol.css";
 @import "./komponen/formulir.css";
+@import "./komponen/password-visibility.css";
 @import "./komponen/navigasi.css";
 @import "./komponen/status.css";
 @import "./halaman/beranda.css";

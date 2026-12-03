@@ -8,6 +8,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -133,14 +134,15 @@ class BillingAndTransactionsTest extends TestCase
         $this->assertSame('https://app.sandbox.midtrans.com/snap/v4/redirection/test', $payment->checkout_url);
         $this->assertNotSame($payment->checkout_url, $payment->getRawOriginal('checkout_url'));
 
-        Http::assertSent(function (ClientRequest $request): bool {
+        Http::assertSent(function (ClientRequest $request) use ($payment): bool {
             $payload = $request->data();
 
             return $request->url() === 'https://app.sandbox.midtrans.com/snap/v1/transactions'
                 && $request->hasHeader('Authorization')
                 && $payload['transaction_details']['gross_amount'] === 29000.0
                 && $payload['enabled_payments'] === ['dana', 'other_qris']
-                && $payload['dana']['callback_url'] === route('transactions.index')
+                && $payload['dana']['callback_url'] === route('transactions.show', $payment)
+                && $payload['callbacks']['finish'] === route('transactions.show', $payment)
                 && $payload['item_details'][0]['price'] === 29000.0
                 && $payload['transaction_details']['order_id'] === 'AIC-PAY-1';
         });
@@ -152,6 +154,54 @@ class BillingAndTransactionsTest extends TestCase
         $this->assertDatabaseCount('payments', 1);
         $this->assertDatabaseCount('subscriptions', 1);
         Http::assertSentCount(1);
+    }
+
+    public function test_monthly_and_yearly_checkouts_use_database_prices_and_exact_term_lengths(): void
+    {
+        config(['midtrans.server_key' => self::SERVER_KEY, 'midtrans.is_production' => false]);
+        Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::sequence()
+                ->push(['redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/monthly'], 201)
+                ->push(['redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/yearly'], 201),
+        ]);
+
+        $cases = [
+            ['monthly', 'Premium Bulanan', 'premium-monthly-purchase', '29000.00', 30, '2028-01-31 12:00:00'],
+            ['yearly', 'Premium Tahunan', 'premium-yearly-purchase', '249000.00', 365, '2027-03-01 12:00:00'],
+        ];
+
+        foreach ($cases as [$interval, $name, $slug, $amount, $days, $currentTime]) {
+            $this->travelTo(Carbon::parse($currentTime));
+            $user = User::factory()->create();
+            $plan = $this->createPlan($name, $slug, true, 'IDR', $interval, $amount);
+
+            $response = $this->actingAs($user)->post(route('checkout.store', $plan));
+            $payment = $user->payments()->sole();
+            $subscription = Subscription::query()->findOrFail($payment->subscription_id);
+
+            $response->assertRedirect();
+            $this->assertSame($amount, $payment->amount);
+            $this->assertSame('sandbox', $payment->environment);
+            $this->assertSame($plan->id, $subscription->plan_id);
+            Http::assertSent(fn (ClientRequest $request): bool => $request['transaction_details']['gross_amount'] === (float) $amount
+                && $request['item_details'][0]['price'] === (float) $amount
+                && $request['transaction_details']['order_id'] === 'AIC-PAY-'.$payment->id
+            );
+
+            $this->postJson(
+                route('webhooks.midtrans'),
+                $this->notification($payment, 'settlement')
+            )->assertOk();
+
+            $subscription->refresh();
+            $this->assertSame('active', $subscription->status);
+            $this->assertSame($interval, $subscription->plan_terms['billing_interval']);
+            $this->assertSame(
+                $subscription->starts_at->copy()->addDays($days)->toDateTimeString(),
+                $subscription->ends_at->toDateTimeString()
+            );
+            $this->travelBack();
+        }
     }
 
     public function test_owner_can_check_midtrans_status_and_activate_premium_without_a_webhook(): void
@@ -243,6 +293,26 @@ class BillingAndTransactionsTest extends TestCase
         $this->assertDatabaseCount('subscriptions', 0);
     }
 
+    public function test_checkout_rejects_a_server_key_from_the_wrong_environment(): void
+    {
+        config([
+            'midtrans.server_key' => 'Mid-server-test-key',
+            'midtrans.is_production' => false,
+        ]);
+        Http::preventStrayRequests();
+        $user = User::factory()->create();
+        $plan = $this->createPlan();
+
+        $this->actingAs($user)
+            ->from(route('plans.index'))
+            ->post(route('checkout.store', $plan))
+            ->assertRedirect(route('plans.index'))
+            ->assertSessionHasErrors('checkout');
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('subscriptions', 0);
+    }
+
     public function test_valid_settlement_notification_activates_subscription_once(): void
     {
         config(['midtrans.server_key' => self::SERVER_KEY]);
@@ -257,7 +327,7 @@ class BillingAndTransactionsTest extends TestCase
         $this->assertNotNull($payment->paid_at);
         $this->assertSame('active', $subscription->status);
         $this->assertSame(now()->toDateString(), $subscription->starts_at->toDateString());
-        $this->assertSame(now()->addMonthNoOverflow()->toDateString(), $subscription->ends_at->toDateString());
+        $this->assertSame(now()->addDays(30)->toDateString(), $subscription->ends_at->toDateString());
 
         $paidAt = $payment->paid_at->toDateTimeString();
         $this->postJson(route('webhooks.midtrans'), $notification)->assertOk();
@@ -310,6 +380,23 @@ class BillingAndTransactionsTest extends TestCase
 
         $this->postJson(route('webhooks.midtrans'), $notification)
             ->assertUnauthorized();
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertSame('pending', $subscription->fresh()->status);
+    }
+
+    public function test_notification_for_an_unknown_order_id_does_not_change_any_payment(): void
+    {
+        config(['midtrans.server_key' => self::SERVER_KEY]);
+        [$payment, $subscription] = $this->createPendingPayment();
+        $notification = $this->notification($payment, 'settlement');
+        $notification['order_id'] = 'AIC-PAY-999999999';
+        $notification['signature_key'] = hash(
+            'sha512',
+            $notification['order_id'].$notification['status_code'].$notification['gross_amount'].self::SERVER_KEY
+        );
+
+        $this->postJson(route('webhooks.midtrans'), $notification)->assertNotFound();
 
         $this->assertSame('pending', $payment->fresh()->status);
         $this->assertSame('pending', $subscription->fresh()->status);

@@ -1,6 +1,10 @@
 
 import Swal from 'sweetalert2';
 import 'sweetalert2/dist/sweetalert2.min.css';
+import {
+    formatEngineDuration,
+    predictionExplanation,
+} from './prediction-explanation.js';
 
 const daftarRiwayat = document.getElementById('daftar-riwayat');
 
@@ -22,7 +26,9 @@ if (daftarRiwayat) {
     let riwayat = [];
     let halaman = 1;
     let idRiwayatAktif = null;
+    let itemRiwayatAktif = null;
     let sedangMenghapus = false;
+    let sedangMenyiapkanLaporan = false;
 
     // Mengubah skor menjadi angka yang valid.
     // Mendukung angka maupun string desimal dari Laravel.
@@ -43,7 +49,7 @@ if (daftarRiwayat) {
 
         return score !== null
             ? `${(score * 100).toFixed(2)}%`
-            : 'Tidak tersedia';
+            : '';
     };
 
     const tampilkanNotifikasi = (icon, title, text = '') => Swal.fire({
@@ -67,6 +73,14 @@ if (daftarRiwayat) {
         failed: 'Gagal',
     }[status] || 'Status tidak diketahui');
 
+    const isiBarisOpsional = (id, value) => {
+        const element = document.getElementById(id);
+        const text = typeof value === 'string' ? value.trim() : '';
+
+        element.textContent = text;
+        element.closest('.baris-info-detail').hidden = text === '';
+    };
+
     const labelHasil = (item) => {
         if (item.status !== 'completed') {
             return pesanStatus(item.status);
@@ -81,12 +95,12 @@ if (daftarRiwayat) {
     };
 
     const waktuAnalisis = (value) => {
-        if (!value) return 'Waktu tidak tersedia';
+        if (!value) return '';
 
         const date = new Date(value);
 
         return Number.isNaN(date.getTime())
-            ? 'Waktu tidak tersedia'
+            ? ''
             : new Intl.DateTimeFormat('id-ID', {
                 dateStyle: 'medium',
                 timeStyle: 'short',
@@ -121,6 +135,10 @@ if (daftarRiwayat) {
 
         modalDetailRiwayat.classList.toggle('is-open', terbuka);
         modalDetailRiwayat.hidden = !terbuka;
+        if (!terbuka) {
+            idRiwayatAktif = null;
+            itemRiwayatAktif = null;
+        }
     };
 
     const buatIkon = () => {
@@ -190,6 +208,7 @@ if (daftarRiwayat) {
 
     const bukaDetailRiwayat = (item) => {
         idRiwayatAktif = item.id;
+        itemRiwayatAktif = item;
 
         document.getElementById('judul-detail-riwayat').textContent = item.name;
 
@@ -201,16 +220,15 @@ if (daftarRiwayat) {
                 ? labelHasil(item)
                 : pesanStatus(item.status);
 
-        document.getElementById('nilai-manusia-detail').textContent =
-            item.status === 'completed'
-                ? nilaiSkor(item)
-                : 'Tidak tersedia';
+        const scoreValue = document.getElementById('nilai-manusia-detail');
+        const scoreIsAvailable = item.status === 'completed' && skorNumerik(item) !== null;
+        scoreValue.textContent = scoreIsAvailable ? nilaiSkor(item) : '';
+        scoreValue.closest('.kotak-skor-detail').hidden = !scoreIsAvailable;
 
         document.getElementById('status-detail-riwayat').textContent =
             pesanStatus(item.status);
 
-        document.getElementById('tanggal-detail-riwayat').textContent =
-            waktuAnalisis(item.date);
+        isiBarisOpsional('tanggal-detail-riwayat', waktuAnalisis(item.date));
 
         document.getElementById('id-detail-riwayat').textContent =
             `#${String(item.id).slice(-6)}`;
@@ -218,36 +236,105 @@ if (daftarRiwayat) {
         const details = item.details && typeof item.details === 'object'
             ? item.details
             : {};
+        const explanation = predictionExplanation(item.label, details);
+        const simpleExplanationAvailable = item.status === 'completed'
+            && explanation.simple !== '';
+        const technicalExplanationAvailable = item.status === 'completed'
+            && explanation.technical !== '';
+        const simpleExplanation = document.getElementById('penjelasan-sederhana-riwayat');
+        const technicalExplanation = document.getElementById('penjelasan-teknis-riwayat');
+        simpleExplanation.textContent = simpleExplanationAvailable ? explanation.simple : '';
+        technicalExplanation.textContent = technicalExplanationAvailable ? explanation.technical : '';
+        simpleExplanation.closest('section').hidden = !simpleExplanationAvailable;
+        technicalExplanation.closest('section').hidden = !technicalExplanationAvailable;
         const formatProbabilitas = (value) => (
-            typeof value === 'number' && Number.isFinite(value)
+            typeof value === 'number'
+            && Number.isFinite(value)
+            && value >= 0
+            && value <= 1
                 ? `${(value * 100).toFixed(2)}%`
                 : null
         );
-        const modelScores = details.per_model && typeof details.per_model === 'object'
+        const modelScores = details.per_model
+            && typeof details.per_model === 'object'
+            && !Array.isArray(details.per_model)
             ? Object.entries(details.per_model)
                 .filter(([, score]) => formatProbabilitas(score) !== null)
                 .map(([model, score]) => `${model}: ${formatProbabilitas(score)}`)
                 .join(' · ')
             : '';
 
-        document.getElementById('basis-detail-riwayat').textContent =
-            details.basis || 'Rincian tidak tersedia untuk analisis lama.';
+        isiBarisOpsional(
+            'durasi-engine-detail-riwayat',
+            formatEngineDuration(details.elapsed_ms) || '',
+        );
 
         const threshold = formatProbabilitas(details.threshold);
-        document.getElementById('ambang-detail-riwayat').textContent =
-            threshold
-                ? `${details.operating_point || 'Tidak tersedia'} · ${threshold}`
-                : 'Tidak tersedia';
+        const lowThreshold = formatProbabilitas(details.low_threshold);
+        const thresholdDetails = [
+            lowThreshold ? `REAL ≤ ${lowThreshold}` : '',
+            threshold ? `AI-GENERATED ≥ ${threshold}` : '',
+        ].filter(Boolean).join(' · ');
+        isiBarisOpsional('ambang-detail-riwayat', thresholdDetails);
 
-        document.getElementById('metadata-detail-riwayat').textContent =
-            details.metadata_says_ai === true
-                ? `Penanda AI terdeteksi${details.metadata_generator ? ` (${details.metadata_generator})` : ''}.`
-                : details.basis
-                    ? 'Tidak ditemukan penanda provenance AI yang dikenali.'
-                    : 'Tidak tersedia untuk analisis lama.';
+        const metadataEvidence = details.metadata_says_ai === true
+            ? `Penanda provenance AI dikenali${typeof details.metadata_generator === 'string' && details.metadata_generator.trim() !== '' ? ` (${details.metadata_generator})` : ''}.`
+            : '';
+        isiBarisOpsional('metadata-detail-riwayat', metadataEvidence);
 
-        document.getElementById('model-detail-riwayat').textContent =
-            modelScores || 'Tidak tersedia untuk analisis lama.';
+        const metadata = details.metadata_summary
+            && typeof details.metadata_summary === 'object'
+            && !Array.isArray(details.metadata_summary)
+            ? details.metadata_summary
+            : null;
+        const metadataParts = [];
+        if (metadata?.metadata_scanned === true) {
+            if (
+                typeof metadata.format === 'string'
+                && Number.isSafeInteger(metadata.width)
+                && Number.isSafeInteger(metadata.height)
+            ) {
+                metadataParts.push(`Format ${metadata.format}, ${metadata.width} x ${metadata.height} piksel`);
+            }
+
+            const camera = metadata.camera && typeof metadata.camera === 'object'
+                ? [metadata.camera.make, metadata.camera.model, metadata.camera.lens]
+                    .filter((value) => typeof value === 'string' && value.trim() !== '')
+                : [];
+            if (camera.length) metadataParts.push(`Kamera: ${camera.join(' ')}`);
+
+            const dates = metadata.dates && typeof metadata.dates === 'object'
+                ? metadata.dates
+                : {};
+            if (typeof dates.captured === 'string' && dates.captured !== '') {
+                metadataParts.push(`Tanggal pada metadata: ${dates.captured}`);
+            }
+            if (typeof metadata.software === 'string' && metadata.software !== '') {
+                metadataParts.push(`Perangkat lunak: ${metadata.software}`);
+            }
+            if (typeof metadata.generator === 'string' && metadata.generator !== '') {
+                metadataParts.push(`Generator: ${metadata.generator}`);
+            }
+
+            const provenance = metadata.provenance && typeof metadata.provenance === 'object'
+                ? metadata.provenance
+                : {};
+            if (provenance.c2pa_present === true) {
+                metadataParts.push('Metadata C2PA terdeteksi');
+            }
+            if (typeof provenance.digital_source_type === 'string' && provenance.digital_source_type !== '') {
+                metadataParts.push(`Jenis sumber digital: ${provenance.digital_source_type}`);
+            }
+            if (Array.isArray(provenance.c2pa_actions)) {
+                const actions = provenance.c2pa_actions.filter((value) => typeof value === 'string');
+                if (actions.length) metadataParts.push(`Aksi C2PA: ${actions.join(', ')}`);
+            }
+        }
+        isiBarisOpsional(
+            'metadata-teknis-detail-riwayat',
+            metadataParts.join(' · '),
+        );
+        isiBarisOpsional('model-detail-riwayat', modelScores);
 
         const gambar = document.getElementById('gambar-detail-riwayat');
         const pesanGambar = document.getElementById('pesan-gambar-detail-riwayat');
@@ -303,8 +390,10 @@ if (daftarRiwayat) {
 
         const date = document.createElement('p');
         date.className = 'tanggal-file-riwayat';
-        date.textContent =
-            `${waktuAnalisis(item.date)} · ID #${String(item.id).slice(-6)}`;
+        date.textContent = [
+            waktuAnalisis(item.date),
+            `ID #${String(item.id).slice(-6)}`,
+        ].filter(Boolean).join(' · ');
 
         metadata.append(name, date);
         file.append(icon, metadata);
@@ -323,7 +412,11 @@ if (daftarRiwayat) {
         scoreLabel.textContent = 'Probabilitas AI';
 
         const scoreValue = document.createElement('strong');
-        scoreValue.textContent = nilaiSkor(item);
+        const score = skorNumerik(item);
+        scoreValue.textContent = score === null
+            ? ''
+            : `${(score * 100).toFixed(2)}%`;
+        scoreContainer.hidden = score === null;
 
         scoreHeading.append(scoreLabel, scoreValue);
 
@@ -333,8 +426,7 @@ if (daftarRiwayat) {
         const fill = document.createElement('div');
         fill.className = 'isi-skor-riwayat';
 
-        const score = skorNumerik(item) ?? 0;
-        fill.style.width = `${score * 100}%`;
+        fill.style.width = `${(score ?? 0) * 100}%`;
 
         track.append(fill);
         scoreContainer.append(scoreHeading, track);
@@ -704,16 +796,87 @@ if (daftarRiwayat) {
         }
     });
 
-    document.getElementById('tombol-simpan-laporan')?.addEventListener('click', () => {
-        if (idRiwayatAktif === null) return;
+    const tungguGambarLaporan = (gambar) => {
+        if (!gambar || !gambar.getAttribute('src') || gambar.hidden) {
+            return Promise.resolve(false);
+        }
+        if (gambar.complete) {
+            return Promise.resolve(gambar.naturalWidth > 0);
+        }
 
-        const cleanup = () =>
-            document.body.classList.remove('cetak-laporan-riwayat');
+        return new Promise((resolve) => {
+            const selesai = (berhasil) => {
+                window.clearTimeout(batasWaktu);
+                gambar.removeEventListener('load', saatDimuat);
+                gambar.removeEventListener('error', saatGagal);
+                resolve(berhasil);
+            };
+            const saatDimuat = () => selesai(gambar.naturalWidth > 0);
+            const saatGagal = () => selesai(false);
+            const batasWaktu = window.setTimeout(() => selesai(false), 15000);
 
-        window.addEventListener('afterprint', cleanup, { once: true });
+            gambar.addEventListener('load', saatDimuat, { once: true });
+            gambar.addEventListener('error', saatGagal, { once: true });
+        });
+    };
 
-        document.body.classList.add('cetak-laporan-riwayat');
-        window.print();
+    const tungguRenderLaporan = () => new Promise((resolve) => {
+        window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
+    });
+
+    document.getElementById('tombol-simpan-laporan')?.addEventListener('click', async () => {
+        if (sedangMenyiapkanLaporan) return;
+
+        const verdictYangDidukung = ['AI-GENERATED', 'AI-EDITED', 'REAL', 'UNCERTAIN'];
+        if (
+            idRiwayatAktif === null
+            || itemRiwayatAktif?.status !== 'completed'
+            || !verdictYangDidukung.includes(itemRiwayatAktif.label)
+        ) {
+            tampilkanNotifikasi(
+                'warning',
+                'Laporan belum tersedia',
+                'Laporan dapat dicetak setelah hasil analisis selesai.',
+            );
+            return;
+        }
+
+        sedangMenyiapkanLaporan = true;
+        try {
+            const gambar = document.getElementById('gambar-detail-riwayat');
+            if (! await tungguGambarLaporan(gambar)) {
+                tampilkanNotifikasi(
+                    'error',
+                    'Gambar belum siap',
+                    'Gambar analisis tidak tersedia atau gagal dimuat. Muat ulang halaman lalu coba cetak kembali.',
+                );
+                return;
+            }
+
+            const cleanup = () => {
+                document.body.classList.remove('cetak-laporan-riwayat');
+                sedangMenyiapkanLaporan = false;
+            };
+            window.addEventListener('afterprint', cleanup, { once: true });
+            document.body.classList.add('cetak-laporan-riwayat');
+            await tungguRenderLaporan();
+
+            try {
+                window.print();
+            } catch {
+                window.removeEventListener('afterprint', cleanup);
+                cleanup();
+                tampilkanNotifikasi(
+                    'error',
+                    'Laporan tidak dapat dibuka',
+                    'Browser tidak dapat membuka dialog cetak. Silakan coba kembali.',
+                );
+            }
+        } finally {
+            if (!document.body.classList.contains('cetak-laporan-riwayat')) {
+                sedangMenyiapkanLaporan = false;
+            }
+        }
     });
 
     try {

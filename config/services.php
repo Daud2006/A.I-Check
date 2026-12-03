@@ -36,7 +36,7 @@ return [
     ],
 
     'ai_detector' => [
-        'url' => env('AI_DETECTOR_URL', 'http://127.0.0.1:8766'),
+        'url' => env('AI_DETECTOR_URL', 'http://127.0.0.1:8000'),
         'connect_timeout' => env('AI_DETECTOR_CONNECT_TIMEOUT', 5),
         'health_timeout' => env('AI_DETECTOR_HEALTH_TIMEOUT', 5),
         'timeout' => env('AI_DETECTOR_TIMEOUT', 65),

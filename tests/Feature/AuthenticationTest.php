@@ -33,7 +33,10 @@ class AuthenticationTest extends TestCase
         $this->assertTrue(Hash::check('Password123', $user->password));
         $this->assertSame('user', $user->role);
         $this->assertAuthenticatedAs($user);
-        $response->assertRedirect(route('home'));
+        $response->assertRedirect(route('home'))
+            ->assertSessionHas('status', 'Pendaftaran berhasil. Anda sudah masuk.');
+        $this->get(route('home'))
+            ->assertSee('data-flash-status="Pendaftaran berhasil. Anda sudah masuk."', false);
         $this->assertDatabaseHas('users', ['id' => $user->id, 'email' => 'contoh@example.test']);
         Notification::assertNothingSent();
     }
@@ -83,7 +86,9 @@ class AuthenticationTest extends TestCase
 
         $this->get(route('auth'))
             ->assertSee('data-auth-initial-mode="register"', false)
-            ->assertSee('Email tersebut sudah terdaftar.');
+            ->assertSee('data-auth-open-on-load="true"', false)
+            ->assertSee('data-auth-validation-message="Email tersebut sudah terdaftar."', false)
+            ->assertSee('value="duplikat@example.test"', false);
     }
 
     public function test_registration_validates_password_strength_and_confirmation(): void
@@ -129,6 +134,23 @@ class AuthenticationTest extends TestCase
             ]);
 
         $this->assertGuest();
+        $this->get(route('auth'))
+            ->assertSee('data-auth-open-on-load="true"', false)
+            ->assertSee('data-auth-validation-message="Email atau kata sandi yang Anda masukkan salah."', false)
+            ->assertSee('value="login@example.test"', false)
+            ->assertDontSee('wrong-password', false);
+    }
+
+    public function test_authentication_page_has_visibility_controls_for_each_password_field(): void
+    {
+        $response = $this->get(route('auth'))->assertOk();
+
+        $this->assertSame(5, substr_count($response->getContent(), 'data-password-toggle'));
+        $response->assertSee('id="auth-login-password"', false)
+            ->assertSee('id="auth-register-password"', false)
+            ->assertSee('id="auth-register-password-confirmation"', false)
+            ->assertSee('id="auth-reset-password"', false)
+            ->assertSee('id="auth-reset-password-confirmation"', false);
     }
 
     public function test_logout_ends_authentication_and_regenerates_the_csrf_token(): void

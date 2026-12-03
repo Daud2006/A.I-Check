@@ -28,14 +28,18 @@ class AdminAccountAndGiftTest extends TestCase
 
         $this->actingAs(User::factory()->create())->post(route('admin.users.store'), $data)->assertForbidden();
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
-        $this->actingAs($admin)->get(route('admin.users.create'))->assertOk()->assertSee('Kata sandi awal');
+        $createResponse = $this->actingAs($admin)->get(route('admin.users.create'));
+        $createResponse->assertOk()->assertSee('Kata sandi awal');
+        $this->assertSame(2, substr_count($createResponse->getContent(), 'data-password-toggle'));
         $response = $this->post(route('admin.users.store'), $data);
         $user = User::query()->where('email', $data['email'])->sole();
         $response->assertRedirect(route('admin.users.show', $user->id));
         $this->assertSame(User::ROLE_USER, $user->role);
         $this->assertTrue(Hash::check($data['password'], $user->password));
         $this->assertAuthenticatedAs($admin);
-        $this->get(route('admin.users.show', $user->id))->assertDontSee($user->password);
+        $this->get(route('admin.users.show', $user->id))
+            ->assertDontSee($user->password)
+            ->assertSee('data-admin-status="Akun pengguna berhasil dibuat."', false);
     }
 
     public function test_gift_is_idempotent_and_grants_the_original_quota_without_a_payment(): void
@@ -87,7 +91,10 @@ class AdminAccountAndGiftTest extends TestCase
 
         $this->actingAs($owner->fresh())->getJson(route('profile'))->assertForbidden();
         $this->post(route('login'), ['email' => $owner->email, 'password' => 'Example1234'])->assertSessionHasErrors('email');
-        $this->actingAs($admin)->patch(route('admin.users.enable', $owner->id))->assertRedirect(route('admin.users.show', $owner->id));
+        $this->actingAs($admin)->get(route('admin.users.show', $owner->id))
+            ->assertSee('data-confirm-admin-action="Aktifkan kembali akun '.e($owner->name).'?"', false);
+        $this->patch(route('admin.users.enable', $owner->id))
+            ->assertRedirect(route('admin.users.show', $owner->id));
         $this->assertNull($owner->fresh()->disabled_at);
     }
 }

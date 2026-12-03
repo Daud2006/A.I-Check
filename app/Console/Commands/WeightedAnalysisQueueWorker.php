@@ -87,7 +87,7 @@ class WeightedAnalysisQueueWorker extends Command
                 new WorkerOptions(
                     name: $workerName,
                     sleep: $sleepSeconds,
-                    maxTries: 1,
+                    maxTries: 5,
                     timeout: 85,
                 )
             );

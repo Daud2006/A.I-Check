@@ -36,7 +36,7 @@ $env:AIDETECT_OPERATING_POINT = 'fpr5'
 $env:AIDETECT_THREADS = '4'
 $env:AIDETECT_MAX_BYTES = '10485760'
 $env:AIDETECT_MAX_FILES = '1'
-& $python -m uvicorn aidetect.api:app --app-dir .\aidetect-engine --host 127.0.0.1 --port 8766 --workers 1
+& $python -m uvicorn aidetect.api:app --app-dir .\aidetect-engine --host 127.0.0.1 --port 8000 --workers 1
 ```
 
 Biarkan proses API berjalan saat aplikasi digunakan. Untuk antrean, `composer
@@ -53,6 +53,14 @@ dengan tabel `jobs`, dan worker hanya dijalankan satu kali untuk development
 (gunakan `composer run dev` atau perintah terpisah di atas, bukan keduanya
 sekaligus). Jangan gunakan `queue:listen` dengan antrean `default` saja karena
 pekerjaan Premium masuk ke antrean `premium`. Hentikan proses dengan `Ctrl+C`.
+
+Scheduler Laravel juga harus berjalan agar tugas pemulihan `analyses:recover`
+dapat menandai analisis yang benar-benar tertahan. Jika Laragon sudah menyajikan
+website, jalankan `php artisan analyses:work` dan `php artisan schedule:work`
+di dua terminal proyek terpisah. Mulai ulang kedua proses setelah Windows/server
+restart. Alternatifnya, `composer run dev` memulai server lokal, worker,
+scheduler, dan Vite; gunakan `composer run start:local` jika aset Vite sudah
+dibangun.
 
 A.I-Check adalah aplikasi web untuk mengunggah gambar dan melihat prediksi dari
 layanan deteksi AI. Pengguna dapat membuat akun, menjalankan pemeriksaan, lalu
@@ -146,7 +154,7 @@ terpisah.
 
 ## Konfigurasi layanan deteksi
 
-Laravel mengirim gambar tersimpan hanya ke `http://127.0.0.1:8766` secara
+Laravel mengirim gambar tersimpan hanya ke `http://127.0.0.1:8000` secara
 default. Klien membatasi URL ke loopback `127.0.0.1`, menolak redirect, lalu
 memeriksa `/health` dan `/info` sebelum memanggil `/detect`. API harus
 menunjukkan bahwa model sudah dimuat dan ensemble berlisensi permissive yang
@@ -166,12 +174,12 @@ dibaca.
 
 Setelah dependency terpasang, `.env` dikonfigurasi, dan migrasi selesai:
 
-1. Pastikan API lokal berjalan pada `127.0.0.1:8766` dengan ensemble
+1. Pastikan API lokal berjalan pada `127.0.0.1:8000` dengan ensemble
    `models_permissive` dan mode offline.
 2. Dari root repositori, jalankan server Laravel:
 
    ```powershell
-   php artisan serve
+   php artisan serve --port=8001
    ```
 
 3. Untuk pengembangan frontend, jalankan `npm run dev` di terminal lain.
@@ -269,12 +277,19 @@ di `http://127.0.0.1:8025`.
 
 ## Analisis tertahan
 
-Halaman Deteksi Gambar berhenti menunggu setelah sekitar dua menit. Status
-analisis masih tersedia di Riwayat. Scheduler menandai analisis yang tetap
-menunggu atau memproses selama 10 menit sebagai gagal dan mengembalikan kuota.
-`composer run dev` menyalakan scheduler. Jika menjalankan layanan terpisah,
-gunakan `php artisan schedule:work` atau jalankan `php artisan analyses:recover`
-untuk memeriksa antrean secara manual.
+Job memiliki maksimal lima percobaan dengan jeda 5, 15, 30, dan 60 detik.
+Kegagalan koneksi, AI Engine belum siap, timeout HTTP, serta respons upstream
+429/5xx dapat dicoba ulang; file tidak valid dan konfigurasi permanen langsung
+masuk `failed_jobs`. Timeout job 80 detik, timeout worker 85 detik, dan
+`DB_QUEUE_RETRY_AFTER=110` memberi jarak agar job yang berjalan tidak diambil
+ganda.
+
+Halaman Deteksi Gambar menunggu hingga sekitar sembilan menit untuk mencakup
+percobaan ulang; status juga tersedia di Riwayat. Scheduler menandai analisis
+yang tetap menunggu atau memproses selama 10 menit sebagai gagal dan
+mengembalikan kuota. `composer run dev` menyalakan scheduler. Jika menjalankan
+website melalui Laragon, jalankan `php artisan analyses:work` dan
+`php artisan schedule:work` secara terpisah.
 
 ## Tes dan pemeriksaan
 
@@ -286,11 +301,20 @@ npm run build
 git diff --check
 ```
 
+Tes inferensi lokal opsional memakai model AI Engine yang benar-benar berjalan
+dan database tes terisolasi:
+
+```powershell
+$env:AICHECK_RUN_LIVE_AI_TEST = '1'
+php artisan test tests/Feature/LiveImageQueueIntegrationTest.php
+Remove-Item Env:AICHECK_RUN_LIVE_AI_TEST
+```
+
 ## Troubleshooting
 
 ### Layanan deteksi tidak dapat dihubungi atau gagal memproses
 
-- Pastikan API aktif pada `127.0.0.1:8766`, seluruh model sudah dimuat, dan
+- Pastikan API aktif pada `127.0.0.1:8000`, seluruh model sudah dimuat, dan
   `/info` menunjukkan ensemble `models_permissive` dengan lisensi yang sesuai.
 - Pastikan proses dijalankan dari konfigurasi engine yang sama dengan
   `AIDETECT_MODEL_DIR=aidetect-engine/models_permissive` dan

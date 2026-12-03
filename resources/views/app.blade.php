@@ -11,7 +11,10 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body data-logout-success="{{ session()->pull('logout_success', false) ? 'true' : 'false' }}">
+<body
+    data-logout-success="{{ session()->pull('logout_success', false) ? 'true' : 'false' }}"
+    data-flash-status="{{ session('status') && !request()->routeIs('profile') ? session('status') : '' }}"
+>
     <div class="kerangka-situs">
         {{-- Header --}}
         <header class="bagian-header">
@@ -94,7 +97,8 @@
     {{-- Modal masuk dan daftar. --}}
     <div class="modal-otorisasi" id="modal-otorisasi" aria-hidden="true"
         data-auth-initial-mode="{{ session('auth_mode', 'login') }}"
-        data-auth-open-on-load="{{ session()->has('auth_mode') && $errors->any() ? 'true' : 'false' }}">
+        data-auth-open-on-load="{{ session()->has('auth_mode') && $errors->any() ? 'true' : 'false' }}"
+        data-auth-validation-message="{{ session()->has('auth_mode') && $errors->any() ? $errors->first() : '' }}">
         <div class="panel-otorisasi" role="dialog" aria-modal="true" aria-labelledby="judul-modal">
             <div class="kepala-modal">
                 <span class="ikon-modal" id="ikon-modal">@include('icon', ['name' => 'lock'])</span>
@@ -109,18 +113,26 @@
             <form class="formulir-otorisasi" id="formulir-masuk" method="POST" action="{{ route('login') }}">
                 @csrf
                 @if (session()->has('auth_mode') && $errors->any() && session('auth_mode') === 'login')
-                    <div class="alert-error" role="alert">{{ $errors->first() }}</div>
+                    <div class="alert-error" role="alert" data-auth-validation-fallback>{{ $errors->first() }}</div>
                 @endif
                 <label class="kolom-formulir">
                     <span class="label-formulir">Email</span>
                     <input class="form-control" type="email" name="email" value="{{ old('email') }}" required
                         autocomplete="email" placeholder="nama@email.com">
                 </label>
-                <label class="kolom-formulir">
-                    <span class="label-formulir">Kata sandi</span>
-                    <input class="form-control" type="password" name="password" required autocomplete="current-password"
-                        placeholder="Minimal 8 karakter">
-                </label>
+                <div class="kolom-formulir">
+                    <label class="label-formulir" for="auth-login-password">Kata sandi</label>
+                    <div class="bungkus-sandi">
+                        <input id="auth-login-password" class="form-control" type="password" name="password" required
+                            autocomplete="current-password" placeholder="Minimal 8 karakter">
+                        <button class="tombol-lihat-sandi" type="button" data-password-toggle
+                            aria-controls="auth-login-password" aria-label="Tampilkan kata sandi"
+                            title="Tampilkan kata sandi" aria-pressed="false">
+                            <span data-password-eye="hidden">@include('icon', ['name' => 'eye-off', 'class' => 'icon-sm'])</span>
+                            <span data-password-eye="visible" hidden>@include('icon', ['name' => 'eye', 'class' => 'icon-sm'])</span>
+                        </button>
+                    </div>
+                </div>
                 <div class="baris-formulir">
                     <label class="cek-formulir"><input type="checkbox" name="remember" value="1"> Ingat saya</label>
                     <button type="button" class="tautan-formulir" style="border:0;background:none;"
@@ -132,7 +144,7 @@
             <form class="formulir-otorisasi" id="formulir-daftar" method="POST" action="{{ route('register') }}" hidden>
                 @csrf
                 @if (session()->has('auth_mode') && $errors->any() && session('auth_mode') === 'register')
-                    <div class="alert-error" role="alert">{{ $errors->first() }}</div>
+                    <div class="alert-error" role="alert" data-auth-validation-fallback>{{ $errors->first() }}</div>
                 @endif
                 <label class="kolom-formulir"><span class="label-formulir">Nama lengkap</span><input
                         class="form-control" type="text" name="name" value="{{ old('name') }}" required minlength="3"
@@ -143,13 +155,33 @@
                         autocomplete="email" placeholder="nama@email.com">
                     <small class="auth-field-help">Gunakan alamat email yang benar, aktif, dan dapat Anda akses. Email ini akan digunakan untuk pemulihan akun jika Anda lupa password.</small>
                 </label>
-                <label class="kolom-formulir"><span class="label-formulir">Kata sandi</span><input class="form-control"
-                        type="password" name="password" required minlength="8" autocomplete="new-password"
-                        placeholder="Minimal 8 karakter"></label>
-                <label class="kolom-formulir"><span class="label-formulir">Konfirmasi kata sandi</span><input
-                        class="form-control" type="password" name="password_confirmation" required minlength="8"
-                        autocomplete="new-password"
-                        placeholder="Ulangi kata sandi"></label>
+                <div class="kolom-formulir">
+                    <label class="label-formulir" for="auth-register-password">Kata sandi</label>
+                    <div class="bungkus-sandi">
+                        <input id="auth-register-password" class="form-control" type="password" name="password" required
+                            minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter">
+                        <button class="tombol-lihat-sandi" type="button" data-password-toggle
+                            aria-controls="auth-register-password" aria-label="Tampilkan kata sandi"
+                            title="Tampilkan kata sandi" aria-pressed="false">
+                            <span data-password-eye="hidden">@include('icon', ['name' => 'eye-off', 'class' => 'icon-sm'])</span>
+                            <span data-password-eye="visible" hidden>@include('icon', ['name' => 'eye', 'class' => 'icon-sm'])</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="kolom-formulir">
+                    <label class="label-formulir" for="auth-register-password-confirmation">Konfirmasi kata sandi</label>
+                    <div class="bungkus-sandi">
+                        <input id="auth-register-password-confirmation" class="form-control" type="password"
+                            name="password_confirmation" required minlength="8" autocomplete="new-password"
+                            placeholder="Ulangi kata sandi">
+                        <button class="tombol-lihat-sandi" type="button" data-password-toggle
+                            aria-controls="auth-register-password-confirmation" aria-label="Tampilkan kata sandi"
+                            title="Tampilkan kata sandi" aria-pressed="false">
+                            <span data-password-eye="hidden">@include('icon', ['name' => 'eye-off', 'class' => 'icon-sm'])</span>
+                            <span data-password-eye="visible" hidden>@include('icon', ['name' => 'eye', 'class' => 'icon-sm'])</span>
+                        </button>
+                    </div>
+                </div>
                 <div class="cek-formulir">
                     <input type="checkbox" id="persetujuan-daftar" name="terms" value="1" aria-describedby="dokumen-persetujuan" required>
                     <div>
@@ -160,9 +192,6 @@
                         </span>
                     </div>
                 </div>
-                <p class="auth-inline-notice is-error" id="auth-terms-error" role="alert" hidden>
-                    Anda harus menyetujui Syarat Penggunaan dan Kebijakan Privasi terlebih dahulu.
-                </p>
                 <button class="btn btn-primary btn-full" type="submit">Buat akun</button>
             </form>
 
@@ -183,18 +212,33 @@
                         autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
                         placeholder="Masukkan kode OTP dari email">
                 </label>
-                <label class="kolom-formulir">
-                    <span class="label-formulir">Password Baru</span>
-                    <input class="form-control" type="password" name="password" required minlength="8"
-                        autocomplete="new-password"
-                        placeholder="Masukkan password baru">
-                </label>
-                <label class="kolom-formulir">
-                    <span class="label-formulir">Konfirmasi Password Baru</span>
-                    <input class="form-control" type="password" name="password_confirmation" required minlength="8"
-                        autocomplete="new-password" placeholder="Ulangi password baru">
-                </label>
-                <p class="auth-inline-notice" id="auth-reset-notice" role="status" aria-live="polite" hidden></p>
+                <div class="kolom-formulir">
+                    <label class="label-formulir" for="auth-reset-password">Password Baru</label>
+                    <div class="bungkus-sandi">
+                        <input id="auth-reset-password" class="form-control" type="password" name="password" required
+                            minlength="8" autocomplete="new-password" placeholder="Masukkan password baru">
+                        <button class="tombol-lihat-sandi" type="button" data-password-toggle
+                            aria-controls="auth-reset-password" aria-label="Tampilkan kata sandi"
+                            title="Tampilkan kata sandi" aria-pressed="false">
+                            <span data-password-eye="hidden">@include('icon', ['name' => 'eye-off', 'class' => 'icon-sm'])</span>
+                            <span data-password-eye="visible" hidden>@include('icon', ['name' => 'eye', 'class' => 'icon-sm'])</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="kolom-formulir">
+                    <label class="label-formulir" for="auth-reset-password-confirmation">Konfirmasi Password Baru</label>
+                    <div class="bungkus-sandi">
+                        <input id="auth-reset-password-confirmation" class="form-control" type="password"
+                            name="password_confirmation" required minlength="8" autocomplete="new-password"
+                            placeholder="Ulangi password baru">
+                        <button class="tombol-lihat-sandi" type="button" data-password-toggle
+                            aria-controls="auth-reset-password-confirmation" aria-label="Tampilkan kata sandi"
+                            title="Tampilkan kata sandi" aria-pressed="false">
+                            <span data-password-eye="hidden">@include('icon', ['name' => 'eye-off', 'class' => 'icon-sm'])</span>
+                            <span data-password-eye="visible" hidden>@include('icon', ['name' => 'eye', 'class' => 'icon-sm'])</span>
+                        </button>
+                    </div>
+                </div>
                 <button class="btn btn-primary btn-full" type="submit" data-auth-reset-password>Ubah</button>
             </form>
 

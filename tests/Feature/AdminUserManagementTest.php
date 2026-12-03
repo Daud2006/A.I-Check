@@ -30,9 +30,12 @@ class AdminUserManagementTest extends TestCase
             ->assertSee('Pengguna')
             ->assertSee(route('admin.users.show', $user->id))
             ->assertSee('href="'.route('admin.users.index').'"', false)
+            ->assertSee('data-confirm-admin-action=', false)
             ->assertDontSee('HighlySecretPassword123')
             ->assertDontSee('remember_token')
-            ->assertDontSee('password');
+            ->assertDontSee('type="password"', false)
+            ->assertDontSee('name="password"', false)
+            ->assertDontSee('name="password_confirmation"', false);
     }
 
     public function test_guests_and_regular_users_cannot_access_user_management_or_details(): void

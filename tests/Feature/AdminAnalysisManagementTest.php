@@ -31,6 +31,7 @@ class AdminAnalysisManagementTest extends TestCase
             ->assertSee('#'.$analysis->id)
             ->assertSee(route('admin.analyses.show', $analysis->id))
             ->assertSee('href="'.route('admin.analyses.index').'" class="admin-nav-link is-active"', false)
+            ->assertSee('data-confirm-admin-action=', false)
             ->assertDontSee('href="'.route('admin').'" class="admin-nav-link is-active"', false)
             ->assertDontSee($analysis->image_path)
             ->assertDontSee($analysis->original_filename);

@@ -1,18 +1,16 @@
-import Swal from 'sweetalert2';
+import { Swal, tanganiValidasiBrowser } from './form-validation.js';
 
 // Modal masuk dan daftar.
 const modalOtorisasi = document.getElementById('modal-otorisasi');
 const formulirMasuk = document.getElementById('formulir-masuk');
 const formulirDaftar = document.getElementById('formulir-daftar');
 const checkboxPersetujuan = formulirDaftar?.querySelector('[name="terms"]');
-const pesanPersetujuan = document.getElementById('auth-terms-error');
 const formulirLupaPassword = document.getElementById('formulir-lupa-password');
 const pengalihModeOtorisasi = document.getElementById('pengalih-mode-otorisasi');
 const judulModal = document.getElementById('judul-modal');
 const deskripsiModal = document.getElementById('deskripsi-modal');
 const ikonModal = document.getElementById('ikon-modal');
 const teksBawahModal = document.getElementById('teks-bawah-modal');
-const pemberitahuanResetPassword = document.getElementById('auth-reset-notice');
 const inputEmailResetPassword = formulirLupaPassword?.querySelector('[name="email"]');
 const tombolKirimOtp = formulirLupaPassword?.querySelector('[data-auth-send-otp]');
 const formulirLogout = document.querySelectorAll('form[data-confirm-logout]');
@@ -20,16 +18,38 @@ const formulirLogout = document.querySelectorAll('form[data-confirm-logout]');
 let konfirmasiLogoutTerbuka = false;
 let formulirLogoutDisetujui = null;
 
+tanganiValidasiBrowser(
+    '#formulir-masuk, #formulir-daftar, #formulir-lupa-password',
+    {
+        popup: 'swal-riwayat-popup',
+        title: 'swal-riwayat-title',
+        htmlContainer: 'swal-riwayat-text',
+        confirmButton: 'swal-riwayat-info-confirm',
+    }
+);
+
+const tampilkanNotifikasi = (title, text, icon) => Swal.fire({
+    title,
+    text,
+    icon,
+    confirmButtonText: 'Mengerti',
+    buttonsStyling: false,
+    customClass: {
+        popup: 'swal-riwayat-popup',
+        title: 'swal-riwayat-title',
+        htmlContainer: 'swal-riwayat-text',
+        confirmButton: 'swal-riwayat-info-confirm',
+    },
+});
+
 checkboxPersetujuan?.addEventListener('invalid', () => {
     checkboxPersetujuan.setCustomValidity(
         'Anda harus menyetujui Syarat Penggunaan dan Kebijakan Privasi terlebih dahulu.'
     );
-    if (pesanPersetujuan) pesanPersetujuan.hidden = false;
 });
 
 checkboxPersetujuan?.addEventListener('change', () => {
     checkboxPersetujuan.setCustomValidity('');
-    if (pesanPersetujuan) pesanPersetujuan.hidden = checkboxPersetujuan.checked;
 });
 
 if (document.body?.dataset.logoutSuccess === 'true') {
@@ -47,6 +67,14 @@ if (document.body?.dataset.logoutSuccess === 'true') {
             htmlContainer: 'swal-riwayat-text',
         },
     });
+} else if (document.body?.dataset.flashStatus) {
+    const message = document.body.dataset.flashStatus;
+
+    document.querySelectorAll('main [role="status"]').forEach((element) => {
+        if (element.textContent.trim() === message) element.remove();
+    });
+
+    void tampilkanNotifikasi('Berhasil', message, 'success');
 }
 
 formulirLogout.forEach((form) => {
@@ -143,20 +171,13 @@ const aturModeOtorisasi = (mode) => {
     if (ikonModal) ikonModal.innerHTML = modeDaftar
         ? '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>'
         : '<svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>';
-    if (pemberitahuanResetPassword) {
-        pemberitahuanResetPassword.hidden = true;
-        pemberitahuanResetPassword.textContent = '';
-    }
 };
 
-const tampilkanPemberitahuanResetPassword = (pesan, jenis) => {
-    if (!pemberitahuanResetPassword) return;
-
-    pemberitahuanResetPassword.textContent = pesan;
-    pemberitahuanResetPassword.classList.toggle('is-error', jenis === 'error');
-    pemberitahuanResetPassword.classList.toggle('is-success', jenis === 'success');
-    pemberitahuanResetPassword.hidden = false;
-};
+const tampilkanPemberitahuanResetPassword = (pesan, jenis) => tampilkanNotifikasi(
+    jenis === 'success' ? 'Berhasil' : 'Periksa kembali',
+    pesan,
+    jenis
+);
 
 const kirimPermintaanResetPassword = async (url, data, tombol) => {
     if (!url || !tombol) return false;
@@ -179,17 +200,17 @@ const kirimPermintaanResetPassword = async (url, data, tombol) => {
             const pesanValidasi = hasil.errors
                 ? Object.values(hasil.errors).flat()[0]
                 : null;
-            tampilkanPemberitahuanResetPassword(
+            await tampilkanPemberitahuanResetPassword(
                 pesanValidasi || hasil.message || 'Permintaan tidak dapat diproses.',
                 'error'
             );
             return false;
         }
 
-        tampilkanPemberitahuanResetPassword(hasil.message, 'success');
+        await tampilkanPemberitahuanResetPassword(hasil.message, 'success');
         return true;
     } catch {
-        tampilkanPemberitahuanResetPassword(
+        await tampilkanPemberitahuanResetPassword(
             'Tidak dapat terhubung ke server. Periksa koneksi lokal dan coba lagi.',
             'error'
         );
@@ -204,6 +225,12 @@ if (formulirMasuk && formulirDaftar) {
 
     if (modalOtorisasi?.dataset.authOpenOnLoad === 'true') {
         bukaModalOtorisasi(modalOtorisasi.dataset.authInitialMode || 'login');
+
+        const message = modalOtorisasi.dataset.authValidationMessage;
+        if (message) {
+            document.querySelectorAll('[data-auth-validation-fallback]').forEach((element) => element.remove());
+            void tampilkanNotifikasi('Periksa data', message, 'error');
+        }
     }
 }
 
@@ -264,5 +291,11 @@ modalOtorisasi?.addEventListener('mousedown', (event) => {
 });
 
 document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') tutupModalOtorisasi();
+    if (
+        event.key === 'Escape'
+        && !Swal.isVisible()
+        && !(event.target instanceof Element && event.target.closest('.swal2-container'))
+    ) {
+        tutupModalOtorisasi();
+    }
 });

@@ -105,6 +105,10 @@
 {{-- Modal detail riwayat --}}
 <div class="modal-detail-riwayat detail-modal" id="modal-detail-riwayat" hidden>
     <div class="panel-detail-riwayat">
+    <div class="identitas-laporan-cetak" hidden>
+        <strong>A.I-CHECK</strong>
+        <span>Laporan Analisis Gambar</span>
+    </div>
         <div class="kepala-detail-riwayat">
             <div>
                 <div class="label-detail-riwayat">Detail analisis</div>
@@ -163,6 +167,14 @@
 
         {{-- Informasi analisis --}}
         <div class="info-detail-riwayat">
+            <section class="penjelasan-hasil-detail">
+                <h3>Penjelasan sederhana</h3>
+                <p id="penjelasan-sederhana-riwayat">-</p>
+            </section>
+            <section class="penjelasan-hasil-detail penjelasan-teknis-detail">
+                <h3>Interpretasi teknis</h3>
+                <p id="penjelasan-teknis-riwayat">-</p>
+            </section>
             <div class="baris-info-detail">
                 <span>Status</span>
                 <strong id="status-detail-riwayat">-</strong>
@@ -178,11 +190,11 @@
                 <strong id="id-detail-riwayat">-</strong>
             </div>
             <div class="baris-info-detail">
-                <span>Basis deteksi</span>
-                <strong id="basis-detail-riwayat">-</strong>
+                <span>Waktu proses AI Engine</span>
+                <strong id="durasi-engine-detail-riwayat">-</strong>
             </div>
             <div class="baris-info-detail">
-                <span>Operating point dan ambang AI</span>
+                <span>Ambang visual</span>
                 <strong id="ambang-detail-riwayat">-</strong>
             </div>
             <div class="baris-info-detail">
@@ -190,14 +202,13 @@
                 <strong id="metadata-detail-riwayat">-</strong>
             </div>
             <div class="baris-info-detail">
+                <span>Metadata teknis</span>
+                <strong id="metadata-teknis-detail-riwayat">-</strong>
+            </div>
+            <div class="baris-info-detail">
                 <span>Skor per model</span>
                 <strong id="model-detail-riwayat">-</strong>
             </div>
-        </div>
-
-        <div class="peringatan-detail-riwayat">
-            @include('icon', ['name' => 'info', 'class' => 'icon-sm'])
-            Jangan anggap hasil sebagai bukti pasti mengenai asal atau riwayat gambar.
         </div>
 
         <button

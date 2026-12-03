@@ -7,7 +7,7 @@ biasa, kecuali bagian yang ditandai "Kode untuk .env".
 1. Cek apakah AI Engine siap
 
 Kode:
-Invoke-RestMethod 'http://127.0.0.1:8766/health' -TimeoutSec 5
+Invoke-RestMethod 'http://127.0.0.1:8000/health' -TimeoutSec 5
 
 Penjelasan:
 Model siap jika hasilnya menunjukkan status ok dan models_loaded True.

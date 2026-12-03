@@ -1,3 +1,4 @@
 @import "./dasar.css";
 @import "./komponen/tombol.css";
+@import "./komponen/password-visibility.css";
 @import "./halaman/admin.css";

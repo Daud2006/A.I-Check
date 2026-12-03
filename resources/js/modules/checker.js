@@ -1,5 +1,9 @@
 // Unggah gambar dan tampilkan hanya hasil yang dikembalikan backend.
 import { bukaModalOtorisasi } from './auth.js';
+import {
+    formatEngineDuration,
+    predictionExplanation,
+} from './prediction-explanation.js';
 
 const inputGambar = document.getElementById('input-gambar');
 const tombolPilihGambar = document.getElementById('tombol-pilih-gambar');
@@ -98,29 +102,20 @@ const tampilkanPesan = (pesan, { error = false, tautanLogin = false, tautanRiway
     }
 };
 const tampilkanPrediksi = (payload) => {
-    const hasil = {
-        'AI-GENERATED': {
-            interpretasi: 'Gambar kemungkinan dibuat dengan AI.',
-            kelas: 'status-ai',
-        },
-        'AI-EDITED': {
-            interpretasi: 'Gambar kemungkinan diedit dengan bantuan AI.',
-            kelas: 'status-ai',
-        },
-        REAL: {
-            interpretasi: 'Model menilai gambar lebih cenderung berasal dari manusia.',
-            kelas: 'status-real',
-        },
-        UNCERTAIN: {
-            interpretasi: 'Model belum cukup yakin untuk menentukan kategori gambar.',
-            kelas: 'status-uncertain',
-        },
+    const kelasHasil = {
+        'AI-GENERATED': 'status-ai',
+        'AI-EDITED': 'status-ai',
+        REAL: 'status-real',
+        UNCERTAIN: 'status-uncertain',
     }[payload.result_label];
 
     const scoreAI = payload.confidence_score;
+    const details = payload.prediction_details && typeof payload.prediction_details === 'object'
+        ? payload.prediction_details
+        : {};
 
     if (
-        !hasil
+        !kelasHasil
         || typeof scoreAI !== 'number'
         || !Number.isFinite(scoreAI)
         || scoreAI < 0
@@ -141,7 +136,7 @@ const tampilkanPrediksi = (payload) => {
     heading.textContent = 'Hasil Deteksi';
 
     const badge = document.createElement('span');
-    badge.className = `status-pill ${hasil.kelas}`;
+    badge.className = `status-pill ${kelasHasil}`;
     badge.textContent = payload.result_label;
 
     const skor = document.createElement('div');
@@ -154,7 +149,8 @@ const tampilkanPrediksi = (payload) => {
 
     const interpretasi = document.createElement('p');
     interpretasi.className = 'deskripsi-panel';
-    interpretasi.textContent = `${hasil.interpretasi} Hasil ini adalah estimasi model.`;
+    const explanation = predictionExplanation(payload.result_label, details);
+    interpretasi.textContent = explanation.simple;
 
     const rincian = document.createElement('details');
     rincian.className = 'bagian-keterangan-analisis';
@@ -162,40 +158,57 @@ const tampilkanPrediksi = (payload) => {
     ringkasan.textContent = 'Detail pemeriksaan';
     rincian.append(ringkasan);
 
-    const details = payload.prediction_details && typeof payload.prediction_details === 'object'
-        ? payload.prediction_details
-        : {};
-    const modelScores = details.per_model && typeof details.per_model === 'object'
+    const technicalExplanation = document.createElement('p');
+    technicalExplanation.textContent = `Interpretasi teknis: ${explanation.technical}`;
+
+    const modelScores = details.per_model
+        && typeof details.per_model === 'object'
+        && !Array.isArray(details.per_model)
         ? Object.entries(details.per_model)
-            .filter(([, score]) => typeof score === 'number' && Number.isFinite(score))
+            .filter(([, score]) => (
+                typeof score === 'number'
+                && Number.isFinite(score)
+                && score >= 0
+                && score <= 1
+            ))
             .map(([model, score]) => `${model}: ${(score * 100).toFixed(2)}%`)
             .join(' · ')
         : '';
     const metadataEvidence = details.metadata_says_ai === true
-        ? `Metadata memuat penanda AI${details.metadata_generator ? ` (${details.metadata_generator})` : ''}.`
-        : 'Tidak ditemukan penanda provenance AI yang dikenali pada metadata gambar.';
-    const basisEvidence = typeof details.basis === 'string' && details.basis !== ''
-        ? `Basis: ${details.basis}.`
-        : 'Rincian basis deteksi tidak tersedia.';
-    const thresholdEvidence = typeof details.threshold === 'number'
-        ? `Operating point ${details.operating_point || 'tidak tersedia'}; ambang AI ${(details.threshold * 100).toFixed(2)}%.`
+        ? `Penanda provenance AI dikenali${typeof details.metadata_generator === 'string' && details.metadata_generator.trim() !== '' ? ` (${details.metadata_generator})` : ''}.`
         : '';
+    const thresholdEvidence = (
+        typeof details.threshold === 'number'
+        && Number.isFinite(details.threshold)
+        && details.threshold >= 0
+        && details.threshold <= 1
+    )
+        ? `Ambang visual AI: ${(details.threshold * 100).toFixed(2)}%.`
+        : '';
+    const engineDuration = formatEngineDuration(details.elapsed_ms);
     const waktu = payload.created_at ? new Date(payload.created_at) : null;
     const informasi = [
         payload.id ? `ID analisis: #${payload.id}` : '',
         waktu && !Number.isNaN(waktu.getTime()) ? `Waktu: ${waktu.toLocaleString('id-ID')}` : '',
-        basisEvidence,
+        engineDuration
+            ? `Waktu proses AI Engine: ${engineDuration}.`
+            : '',
         thresholdEvidence,
         modelScores ? `Skor per model: ${modelScores}.` : '',
         metadataEvidence,
     ];
+    if (explanation.technical !== '') {
+        rincian.append(technicalExplanation);
+    }
     for (const item of informasi.filter(Boolean)) {
         const baris = document.createElement('p');
         baris.textContent = item;
         rincian.append(baris);
     }
 
-    hasilAnalisis?.replaceChildren(heading, badge, skor, interpretasi, rincian);
+    const hasil = [heading, badge, skor, interpretasi];
+    if (rincian.childElementCount > 1) hasil.push(rincian);
+    hasilAnalisis?.replaceChildren(...hasil);
     if (hasilAnalisis && inputGambar?.dataset.historyUrl && payload.id) {
         const tautan = document.createElement('a');
         const url = new URL(inputGambar.dataset.historyUrl, window.location.href);
@@ -244,7 +257,7 @@ const pollingAnalisis = async (analysisId) => {
         throw new Error('URL status analisis tidak tersedia.');
     }
 
-    const batasWaktu = Date.now() + 120_000;
+    const batasWaktu = Date.now() + 540_000;
     while (Date.now() < batasWaktu) {
         await new Promise((resolve) => window.setTimeout(resolve, 2000));
         const response = await fetch(statusUrl, {
@@ -290,7 +303,9 @@ const pollingAnalisis = async (analysisId) => {
         }
 
         if (statusKemajuan) {
-            statusKemajuan.textContent = payload.status === 'pending' ? 'Masuk antrean' : 'Sedang dianalisis';
+            statusKemajuan.textContent = payload.status === 'pending'
+                ? 'Menunggu giliran analisis...'
+                : 'AI Engine sedang menganalisis gambar...';
         }
     }
     throw new Error('Analisis masih diproses. Periksa hasilnya di Riwayat.');
@@ -445,7 +460,7 @@ const unggahGambar = () => {
             if (nilaiKemajuan) nilaiKemajuan.hidden = true;
             if (lajurProgres) lajurProgres.hidden = true;
             perbaruiKuota(payload.quota);
-            if (statusKemajuan) statusKemajuan.textContent = 'Masuk antrean';
+            if (statusKemajuan) statusKemajuan.textContent = 'Menunggu giliran analisis...';
             pollingAnalisis(payload.id).catch((error) => {
                 unggahanBerlangsung = false;
                 menungguAnalisis = false;
