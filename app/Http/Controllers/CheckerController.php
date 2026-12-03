@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -48,9 +49,10 @@ class CheckerController extends Controller
         ]);
     }
 
-    private function validatedImage(Request $request, int $uploadLimitMb): UploadedFile
+    /** @return array{image: UploadedFile, analysis_mode?: string} */
+    private function validatedUpload(Request $request, int $uploadLimitMb): array
     {
-        $validated = $request->validate([
+        return $request->validate([
             'image' => [
                 'required',
                 'file',
@@ -58,6 +60,7 @@ class CheckerController extends Controller
                 'mimes:jpg,jpeg,png,webp',
                 'max:'.($uploadLimitMb * 1024),
             ],
+            'analysis_mode' => ['sometimes', 'required', Rule::in([ImageAnalysis::MODE_PHOTO, ImageAnalysis::MODE_POSTER])],
         ], [
             'image.required' => 'Pilih gambar yang akan diunggah.',
             'image.file' => 'File yang dikirim bukan unggahan yang valid.',
@@ -65,9 +68,9 @@ class CheckerController extends Controller
             'image.mimes' => 'Format gambar yang didukung adalah JPEG, PNG, dan WebP.',
             'image.max' => "Ukuran gambar maksimal {$uploadLimitMb} MB.",
             'image.uploaded' => "Unggahan gagal. Pastikan ukuran gambar maksimal {$uploadLimitMb} MB.",
+            'analysis_mode.in' => 'Pilih mode Foto atau Poster.',
+            'analysis_mode.required' => 'Pilih mode Foto atau Poster.',
         ]);
-
-        return $validated['image'];
     }
 
     public function trial(Request $request, LocalAiDetector $detector): JsonResponse
@@ -86,7 +89,8 @@ class CheckerController extends Controller
                 ], 403);
             }
 
-            $file = $this->validatedImage($request, AnalysisQuotaService::FREE_UPLOAD_LIMIT_MB);
+            $upload = $this->validatedUpload($request, AnalysisQuotaService::FREE_UPLOAD_LIMIT_MB);
+            $file = $upload['image'];
             $disk = Storage::disk(self::STORAGE_DISK);
             $storedPath = null;
 
@@ -111,7 +115,9 @@ class CheckerController extends Controller
                     'status' => 'completed',
                     'result_label' => $prediction['label'],
                     'confidence_score' => $prediction['score'],
-                    'prediction_details' => $prediction['details'],
+                    'prediction_details' => ($upload['analysis_mode'] ?? null) === ImageAnalysis::MODE_POSTER
+                        ? ['analysis_mode' => ImageAnalysis::MODE_POSTER] + $prediction['details']
+                        : $prediction['details'],
                 ], 201);
             } catch (ImageClassificationException $exception) {
                 Log::warning('Guest image classification failed.', $exception->diagnosticContext());
@@ -140,7 +146,9 @@ class CheckerController extends Controller
     public function store(Request $request, AnalysisQuotaService $quota): JsonResponse
     {
         $user = $request->user();
-        $file = $this->validatedImage($request, $quota->uploadLimitMb($user));
+        $upload = $this->validatedUpload($request, $quota->uploadLimitMb($user));
+        $file = $upload['image'];
+        $mode = $upload['analysis_mode'] ?? ImageAnalysis::MODE_PHOTO;
         $storedPath = null;
 
         try {
@@ -153,7 +161,7 @@ class CheckerController extends Controller
             $originalName = basename(str_replace('\\', '/', $file->getClientOriginalName()));
             $originalName = preg_replace('/[\x00-\x1F\x7F]/', '', $originalName) ?: 'image';
 
-            [$analysis, $quotaSnapshot] = DB::transaction(function () use ($file, $originalName, $storedPath, $user, $quota): array {
+            [$analysis, $quotaSnapshot] = DB::transaction(function () use ($file, $originalName, $storedPath, $user, $quota, $mode): array {
                 $lockedUser = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
                 $analysis = new ImageAnalysis([
                     'original_filename' => Str::limit($originalName, 255, ''),
@@ -162,6 +170,9 @@ class CheckerController extends Controller
                     'file_size' => $file->getSize(),
                 ]);
                 $analysis->status = 'pending';
+                if ($mode === ImageAnalysis::MODE_POSTER) {
+                    $analysis->prediction_details = ['analysis_mode' => $mode];
+                }
 
                 $lockedUser->imageAnalyses()->save($analysis);
                 $quotaSnapshot = $quota->reserve($lockedUser, $analysis);

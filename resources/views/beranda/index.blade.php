@@ -31,7 +31,7 @@
                         </div>
                         <div class="scan-score">
                             <div>
-                                <div class="scan-score-value">AI terdeteksi</div>
+                                <div class="scan-score-value">Buatan A.I</div>
                             </div>
                             <div class="scan-score-ring" aria-hidden="true"><span class="scan-score-ring-inner">@include('icon', ['name' => 'spark'])</span></div>
                         </div>

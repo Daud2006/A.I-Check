@@ -40,3 +40,16 @@ Jika diminta membuat aset, jalankan npm.cmd run build dari folder proyek,
 lalu jalankan kembali composer run start:local.
 
 Untuk setup awal atau pengujian tambahan, lihat README.md.
+
+## OTP lokal — Mailpit
+
+Buka http://127.0.0.1:8025. Kalau kotak masuk Mailpit sudah muncul,
+langsung klik Kirim OTP di website dan ambil kodenya dari Mailpit.
+
+Kalau kotak masuk belum bisa dibuka, jalankan perintah ini di PowerShell terpisah.
+
+```powershell
+& 'C:\laragon\bin\mailpit\1.22.3\mailpit.exe' --smtp '127.0.0.1:1025' --listen '127.0.0.1:8025'
+```
+
+Port SMTP di .env harus sama dengan port Mailpit (MAIL_PORT=1025).

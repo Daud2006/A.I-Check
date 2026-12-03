@@ -10,6 +10,10 @@ class ImageAnalysis extends Model
 {
     public const STATUSES = ['pending', 'processing', 'completed', 'failed'];
 
+    public const MODE_PHOTO = 'photo';
+
+    public const MODE_POSTER = 'poster';
+
     protected $fillable = [
         'original_filename',
         'image_path',
@@ -33,6 +37,13 @@ class ImageAnalysis extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function modeDetails(): array
+    {
+        return ($this->prediction_details['analysis_mode'] ?? null) === self::MODE_POSTER
+            ? ['analysis_mode' => self::MODE_POSTER]
+            : [];
     }
 
     public function setStatusAttribute(string $status): void

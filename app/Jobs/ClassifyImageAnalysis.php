@@ -62,7 +62,7 @@ class ClassifyImageAnalysis implements ShouldQueue
                 $lockedAnalysis->result_label = $prediction['label'];
                 $lockedAnalysis->confidence_score = $prediction['score'];
                 $lockedAnalysis->model_name = $prediction['model'];
-                $lockedAnalysis->prediction_details = $prediction['details'];
+                $lockedAnalysis->prediction_details = $lockedAnalysis->modeDetails() + $prediction['details'];
                 $lockedAnalysis->status = 'completed';
                 $lockedAnalysis->save();
             });
@@ -92,7 +92,7 @@ class ClassifyImageAnalysis implements ShouldQueue
         $analysis->result_label = null;
         $analysis->confidence_score = null;
         $analysis->model_name = null;
-        $analysis->prediction_details = null;
+        $analysis->prediction_details = $analysis->modeDetails() ?: null;
         $analysis->status = 'failed';
         $analysis->save();
 
@@ -122,7 +122,7 @@ class ClassifyImageAnalysis implements ShouldQueue
             $lockedAnalysis->result_label = null;
             $lockedAnalysis->confidence_score = null;
             $lockedAnalysis->model_name = null;
-            $lockedAnalysis->prediction_details = null;
+            $lockedAnalysis->prediction_details = $lockedAnalysis->modeDetails() ?: null;
             $lockedAnalysis->status = 'failed';
             $lockedAnalysis->save();
             $quota->releaseReservation($lockedAnalysis);

@@ -1,8 +1,9 @@
 // Unggah gambar dan tampilkan hanya hasil yang dikembalikan backend.
 import { bukaModalOtorisasi } from './auth.js';
-import { hasilFoto } from './hasil-foto.js';
+import { catatanHasilDeteksi, formatProbabilitasAi, hasilDeteksi } from './hasil-foto.js';
 
 const inputGambar = document.getElementById('input-gambar');
+const pilihanMode = document.getElementById('pilihan-mode-deteksi');
 const tombolPilihGambar = document.getElementById('tombol-pilih-gambar');
 const areaDropGambar = document.getElementById('area-drop-gambar');
 const tampilanUpload = document.getElementById('kotak-upload');
@@ -15,6 +16,8 @@ const tombolGantiGambar = document.getElementById('tombol-ganti-gambar');
 const tombolAnalisis = document.getElementById('tombol-analisis');
 const teksTombolAnalisis = document.getElementById('teks-tombol-analisis');
 const tombolUnggahBaru = document.getElementById('tombol-unggah-baru');
+const aksiHasil = document.getElementById('aksi-hasil');
+const tautanRiwayatHasil = document.getElementById('tautan-riwayat-hasil');
 const kemajuanAnalisis = document.getElementById('kemajuan-analisis');
 const isiKemajuan = document.getElementById('isi-kemajuan');
 const lajurProgres = document.querySelector('.lajur-progres[role="progressbar"]');
@@ -78,7 +81,7 @@ const tampilkanPesan = (pesan, { error = false, tautanLogin = false, tautanRiway
 
     if (!hasilAnalisis) return;
 
-    if (tombolUnggahBaru) tombolUnggahBaru.hidden = true;
+    if (aksiHasil) aksiHasil.hidden = true;
     hasilAnalisis.replaceChildren();
     if (areaSiapAnalisis) areaSiapAnalisis.hidden = tautanLogin || tautanRiwayat;
     hasilAnalisis.hidden = !tautanLogin && !tautanRiwayat;
@@ -100,17 +103,11 @@ const tampilkanPesan = (pesan, { error = false, tautanLogin = false, tautanRiway
     }
 };
 const tampilkanPrediksi = (payload) => {
-    const hasil = hasilFoto(payload.result_label, payload.prediction_details);
-
+    const hasil = hasilDeteksi(payload.result_label, payload.prediction_details);
     const scoreAI = payload.confidence_score;
+    const persentase = formatProbabilitasAi(scoreAI);
 
-    if (
-        !hasil
-        || typeof scoreAI !== 'number'
-        || !Number.isFinite(scoreAI)
-        || scoreAI < 0
-        || scoreAI > 1
-    ) {
+    if (!hasil || persentase === null) {
         tampilkanPesan('Hasil dari layanan analisis tidak dapat diverifikasi.', { error: true });
         return false;
     }
@@ -125,9 +122,27 @@ const tampilkanPrediksi = (payload) => {
     heading.className = 'judul-hasil-analisis';
     heading.textContent = 'Hasil Deteksi';
 
-    const badge = document.createElement('span');
-    badge.className = `status-pill ${hasil.kelas}`;
-    badge.textContent = hasil.label;
+    const statusHasil = document.createElement('p');
+    statusHasil.className = `label-hasil-analisis ${hasil.kelas}`;
+    statusHasil.textContent = hasil.label;
+
+    const identitas = document.createElement('div');
+    identitas.append(heading, statusHasil);
+    const skor = document.createElement('div');
+    skor.className = 'skor-hasil-analisis';
+    const labelSkor = document.createElement('span');
+    labelSkor.textContent = 'Probabilitas AI';
+    const nilaiSkor = document.createElement('strong');
+    nilaiSkor.textContent = persentase;
+    const meter = document.createElement('meter');
+    meter.max = 1;
+    meter.value = scoreAI;
+    meter.setAttribute('aria-hidden', 'true');
+    skor.append(labelSkor, nilaiSkor, meter);
+
+    const ringkasanHasil = document.createElement('div');
+    ringkasanHasil.className = 'ringkasan-hasil-analisis';
+    ringkasanHasil.append(identitas, skor);
 
     const rincian = document.createElement('details');
     rincian.className = 'bagian-keterangan-analisis';
@@ -153,20 +168,26 @@ const tampilkanPrediksi = (payload) => {
         rincian.append(baris);
     }
 
-    hasilAnalisis?.replaceChildren(heading, badge);
+    hasilAnalisis?.replaceChildren(ringkasanHasil);
+    const catatan = catatanHasilDeteksi(payload.result_label, details);
+    if (catatan) {
+        const teksCatatan = document.createElement('p');
+        teksCatatan.className = 'catatan-hasil-analisis';
+        teksCatatan.textContent = catatan;
+        hasilAnalisis?.append(teksCatatan);
+    }
     if (informasi.length) hasilAnalisis?.append(rincian);
-    if (hasilAnalisis && inputGambar?.dataset.historyUrl && payload.id) {
-        const tautan = document.createElement('a');
-        const url = new URL(inputGambar.dataset.historyUrl, window.location.href);
-        url.searchParams.set('analysis', payload.id);
-        tautan.href = url.href;
-        tautan.className = 'btn btn-secondary btn-full tombol-riwayat-hasil';
-        tautan.textContent = 'Lihat di Riwayat';
-        hasilAnalisis.append(tautan);
+    if (tautanRiwayatHasil) {
+        tautanRiwayatHasil.hidden = !payload.id;
+        if (payload.id) {
+            const url = new URL(tautanRiwayatHasil.href);
+            url.searchParams.set('analysis', payload.id);
+            tautanRiwayatHasil.href = url.href;
+        }
     }
     if (hasilAnalisis) hasilAnalisis.hidden = false;
     if (areaSiapAnalisis) areaSiapAnalisis.hidden = true;
-    if (tombolUnggahBaru) tombolUnggahBaru.hidden = false;
+    if (aksiHasil) aksiHasil.hidden = false;
 
     return true;
 };
@@ -262,6 +283,7 @@ const aturProgres = (nilai) => {
 };
 
 const aturStatusTombol = (unggahanSelesai = false) => {
+    if (pilihanMode) pilihanMode.disabled = unggahanBerlangsung || unggahanSelesai;
     if (!tombolAnalisis) return;
 
     tombolAnalisis.disabled = unggahanBerlangsung || unggahanSelesai;
@@ -296,7 +318,7 @@ const resetPemeriksaan = () => {
         hasilAnalisis.replaceChildren();
         hasilAnalisis.hidden = true;
     }
-    if (tombolUnggahBaru) tombolUnggahBaru.hidden = true;
+    if (aksiHasil) aksiHasil.hidden = true;
     if (areaSiapAnalisis) areaSiapAnalisis.hidden = false;
     elemenMarker.forEach((marker) => { marker.hidden = true; });
     aturProgres(0);
@@ -334,7 +356,7 @@ const pilihFile = (file) => {
         hasilAnalisis.replaceChildren();
         hasilAnalisis.hidden = true;
     }
-    if (tombolUnggahBaru) tombolUnggahBaru.hidden = true;
+    if (aksiHasil) aksiHasil.hidden = true;
     if (areaSiapAnalisis) areaSiapAnalisis.hidden = false;
     aturStatusTombol();
     aturTampilanUpload(false);
@@ -346,6 +368,7 @@ const unggahGambar = () => {
 
     const data = new FormData();
     data.append('image', fileTerpilih);
+    data.append('analysis_mode', pilihanMode?.querySelector('input:checked')?.value ?? 'photo');
     const request = new XMLHttpRequest();
 
     unggahanBerlangsung = true;

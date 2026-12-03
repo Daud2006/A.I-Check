@@ -25,7 +25,7 @@
 }
 .kartu-statistik-riwayat {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 16px;
     margin-top: 32px;
 }
@@ -273,6 +273,12 @@
     background: #eff6ff;
     padding: 16px;
 }
+.ringkasan-skor-detail {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 20px;
+}
 .label-skor-detail {
     color: #64748b;
     font-size: 12px;
@@ -283,6 +289,11 @@
     font-size: clamp(1.25rem, 3vw, 1.75rem);
     font-weight: 700;
     overflow-wrap: anywhere;
+}
+.catatan-skor-detail {
+    margin: 8px 0 0;
+    color: #475569;
+    font-size: 13px;
 }
 .info-detail-riwayat {
     display: grid;

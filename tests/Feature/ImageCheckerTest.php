@@ -118,9 +118,11 @@ class ImageCheckerTest extends TestCase
             ->assertJsonPath('errors.image.0', 'Ukuran gambar maksimal 5 MB.');
         $this->postJson(route('checker.trial'), [
             'image' => UploadedFile::fake()->image('poster.png')->size(5120),
+            'analysis_mode' => ImageAnalysis::MODE_POSTER,
         ])->assertCreated()
             ->assertJsonPath('status', 'completed')
-            ->assertJsonPath('result_label', 'AI-GENERATED');
+            ->assertJsonPath('result_label', 'AI-GENERATED')
+            ->assertJsonPath('prediction_details.analysis_mode', ImageAnalysis::MODE_POSTER);
 
         $this->postJson(route('checker.trial'), [
             'image' => UploadedFile::fake()->image('other.png'),
@@ -129,6 +131,34 @@ class ImageCheckerTest extends TestCase
         $this->assertDatabaseCount('image_analyses', 0);
         $this->assertSame([], Storage::disk('image-analyses')->allFiles());
         Http::assertSentCount(3);
+    }
+
+    public function test_poster_mode_is_validated_and_survives_queued_analysis(): void
+    {
+        Storage::fake('image-analyses');
+        $this->fakeDetectorPayload($this->detectorPayload(['verdict' => 'REAL', 'p_ai' => 0.21]));
+        $this->actingAs(User::factory()->create());
+
+        $this->postJson(route('checker.analyses.store'), [
+            'image' => UploadedFile::fake()->image('poster.png'),
+            'analysis_mode' => 'unknown',
+        ])->assertUnprocessable()->assertJsonValidationErrors('analysis_mode');
+        $this->assertDatabaseCount('image_analyses', 0);
+
+        $id = $this->postJson(route('checker.analyses.store'), [
+            'image' => UploadedFile::fake()->image('poster.png'),
+            'analysis_mode' => ImageAnalysis::MODE_POSTER,
+        ])->assertAccepted()->json('id');
+        $status = route('checker.analyses.show', $id);
+
+        $this->getJson($status)->assertJsonPath('prediction_details.analysis_mode', ImageAnalysis::MODE_POSTER);
+        $this->processAnalysis($id);
+        $this->getJson($status)
+            ->assertJsonPath('status', 'completed')
+            ->assertJsonPath('prediction_details.analysis_mode', ImageAnalysis::MODE_POSTER)
+            ->assertJsonPath('result_label', 'REAL')
+            ->assertJsonPath('confidence_score', 0.21);
+        $this->get(route('history'))->assertOk()->assertSee('analysis_mode')->assertSee('poster');
     }
 
     public function test_guest_can_retry_after_the_detector_fails(): void

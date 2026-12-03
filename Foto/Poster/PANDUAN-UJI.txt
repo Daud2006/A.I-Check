@@ -72,3 +72,160 @@ dijalankan. Ini membatasi kegunaan metode untuk penandaan di website.
 Rincian tiap kotak ada di Evaluasi/prototipe-area-v3.csv. Poster campuran
 dan koordinat acuannya ada di Campuran/Wikimania. Sumber, atribusi, dan
 lisensi poster asli ada di manifest-wikimania.csv.
+
+Uji deteksi poster utuh
+
+& '.\aidetect-engine\.venv-aidetect\Scripts\python.exe' '.\Foto\Poster\uji-poster-utuh.py'
+
+Eksperimen membandingkan pemindaian aktif, kalibrasi ulang untuk poster,
+pemindaian satu bingkai utuh, serta gabungan skor dari kedua tampilan.
+Pada bingkai utuh, sisi panjang dikecilkan agar area tepi ikut dinilai.
+Metode tersebut mengubah proporsi gambar selama eksperimen.
+
+Ambang disusun dari 24 poster manual historis. Pilihan cara pemindaian
+ditentukan menggunakan 12 poster AI dari uji terdahulu. Setelah itu,
+skrip menguji 18 poster AI dengan brief baru, 18 poster manual historis
+lain, serta 10 desain manual NASA/JPL dan Wikimania. Dua contoh yang
+dilaporkan pengguna diperiksa terpisah. Skrip tidak melatih bobot model.
+
+Lihat Evaluasi/ringkasan-poster-utuh.json untuk rekap per kelompok.
+Evaluasi/uji-poster-utuh.csv mencatat hasil setiap file dan metode.
+
+Hasil uji deteksi poster utuh
+
+Gabungan median per model dipilih sebelum uji baru. Pada 18 poster AI
+baru, model aktif mendeteksi 9 dan kandidat mendeteksi 11. Kandidat
+keliru menandai 2 dari 18 poster manual historis, sedangkan model aktif
+tidak salah menandai pada kelompok itu. Kedua metode tidak salah
+menandai 10 poster manual modern pada sampel ini.
+
+Kedua contoh pengguna tetap terlewat. Jika ambang kandidat diturunkan
+hingga menangkap designtaste-0001.jpg, simulasi juga menandai 20 dari 28
+poster manual pada set uji. Karena itu metode kandidat masih diuji
+secara lokal. Website memakai model semula.
+
+Latihan kandidat khusus Poster
+
+Latihan/manifest.csv mencatat sumber, lisensi, dan SHA-256 setiap poster.
+Latihan memakai 36 poster AI dari TASTE dan 36 poster manual dari
+Wikimedia Commons. Kelompok kalibrasi menambah 14 poster per kelas.
+Brief AI dan seri manual dipisahkan antara latihan dan kalibrasi. Uji
+akhir memakai 48 poster dengan file yang berbeda dari kedua kelompok itu.
+
+Jalankan dari PowerShell dengan pengaturan model offline di atas.
+
+& '.\aidetect-engine\.venv-aidetect\Scripts\python.exe' '.\Foto\Poster\latih-poster.py'
+
+Skrip melatih lapisan klasifikasi dan memakai bobot dasar yang sudah ada.
+File kandidat disimpan di Evaluasi/model-poster-kandidat. Rekap hasil ada
+di Evaluasi/ringkasan-model-poster.json dan hasil per file ada di
+Evaluasi/uji-model-poster.csv. Skor dari percobaan ini adalah skor
+klasifikasi poster utuh. Skor tersebut tidak mengukur luas area AI.
+
+Hasil latihan kandidat
+
+Kandidat yang dipilih pada kalibrasi mendeteksi 18 dari 18 poster AI
+dan kedua contoh pengguna. Model aktif mendeteksi 9 dari 18 poster AI
+dan melewatkan kedua contoh. Kandidat juga keliru menandai 18 dari 18
+poster manual historis dan 6 dari 10 poster manual modern. Model aktif
+tidak salah menandai 28 poster manual pada sampel ini.
+
+Varian forensik mendeteksi 14 dari 18 poster AI dan satu contoh pengguna,
+serta keliru menandai 7 dari 28 poster manual. Untuk website, model aktif
+tetap digunakan. Poster manual dari Wikimedia pada latihan dan kalibrasi
+belum mewakili ragam poster acara, promosi, desain historis, dan ekspor
+Canva. Perbandingan berikutnya memerlukan poster manual dan AI dengan
+tema serta gaya yang serupa, lalu set uji baru yang terpisah.
+
+Perbandingan lokal dengan NPR
+
+Uji NPR memakai dua checkpoint resmi dari commit
+781ced3f7ca2cdc69ec9dd4ef27e8d0b3c07752a. Bobot dan kode rujukan ada di
+aidetect-engine/poster-npr-eval beserta sumber.json dan tiap checksum.
+Repositori resmi tidak mencantumkan lisensi penggunaan. Pengujian NPR
+dijalankan sebagai eksperimen lokal terpisah.
+
+NPR dikalibrasi pada 100 poster TASTE dan Wikimedia. Varian dan ambang
+dipilih dari kelompok ini sebelum mengevaluasi 414 poster pembanding.
+Pembanding model aktif memakai hasil simulasi dari file dan bobot yang
+diverifikasi ulang melalui checksum. Uji utama membandingkan tiga
+potongan tanpa pengecilan dengan satu bingkai utuh 256 × 256 piksel.
+Uji terpisah memakai bingkai beresolusi asli pada sampel kecil dan
+kompresi JPEG kualitas 75 pada 32 poster.
+
+Jalankan dari PowerShell dengan pengaturan model offline di atas.
+
+& '.\aidetect-engine\.venv-aidetect\Scripts\python.exe' '.\Foto\Poster\uji-npr.py'
+
+Evaluasi/uji-npr.csv berisi skor logit dan hasil per file.
+Evaluasi/ringkasan-npr.json memuat perbandingan dan waktu inferensi CPU.
+
+Varian NPR.pth dengan bingkai 256 × 256 dipilih dari kalibrasi.
+Pada set uji, varian itu menangkap 9 dari 228 poster AI, menandai
+46 dari 170 poster manusia secara keliru, dan melewatkan 10 poster
+campuran. Pada kelompok yang sama, model aktif menangkap 75 poster AI
+dan salah menandai 6 poster manusia. Kedua poster yang dilaporkan tetap
+terlewat saat memakai NPR, termasuk pada uji resolusi asli. Temuan ini
+belum mendukung penggunaan NPR untuk hasil Poster di website.
+
+Model Poster pada desain setema
+
+brief-poster-setema.csv mencatat 24 brief dengan tema yang sama pada
+masing-masing pasangan. Desain programatik dan posisi gambar tetap sama.
+Kontrol menyisipkan foto manusia dan versi campuran menyisipkan satu aset
+AI. Tiap brief memakai sumber foto berbeda. Evaluasi/Setema/manifest.csv
+mencatat sumber, lisensi, checksum, dan kotak acuan dengan koordinat piksel.
+File acuan.png memperlihatkan lokasi sebenarnya dan tidak masuk inferensi.
+
+Pembagian dikunci per brief. Ada 10 pasangan latihan, 6 pasangan
+kalibrasi, dan 8 pasangan uji. Kedua versi poster diekspor sebagai PNG
+dan JPG kualitas 75. Penilaian hanya memakai piksel. Sampel poster AI
+utuh dari DesignTaste dan ImageGen dicadangkan sebagai pembanding,
+bersama poster manual dari Wikimedia, LOC, dan JPL. Tiga brief Wikimania
+mencakup ketiga versi. Poster designtaste-0001 dan designtaste-0043 ikut
+diperiksa. Kontrol terprogram tidak mewakili seluruh desain manual modern.
+
+Jalankan dari PowerShell di folder proyek.
+
+$env:PYTHONPATH = (Resolve-Path '.\aidetect-engine').Path
+$env:HF_HOME = (Resolve-Path '.\aidetect-engine\.hf_cache').Path
+$env:HF_HUB_OFFLINE = '1'
+& '.\aidetect-engine\.venv-aidetect\Scripts\python.exe' '.\Foto\Poster\siapkan-poster-setema.py'
+& '.\aidetect-engine\.venv-aidetect\Scripts\python.exe' '.\Foto\Poster\uji-model-poster-setema.py'
+
+Skrip melatih klasifikasi dari skor poster dan potongan model dasar lokal.
+Ambang dan varian dikunci dari kalibrasi sebelum uji. Hasil klasifikasi
+dibandingkan dengan ambang fpr5 pada setiap format. Klasifikasi kandidat
+harus mendeteksi lebih banyak poster AI utuh dan tidak boleh menambah
+kesalahan pada kontrol manual atau kehilangan deteksi pada pasangan campuran uji.
+Lokasi dievaluasi terpisah pada IoU minimal 0,5. Pada setiap format dan
+kelompok uji, kotak harus mencapai acuan pada minimal separuh kasus
+campuran, tanpa kotak pada kontrol manual. Laporan ringkasan.json dan
+hasil-per-file.csv tersimpan di Evaluasi/Setema.
+
+Pemeriksaan tambahan pada 414 poster arsip
+
+Varian poster utuh terpilih dari kalibrasi. Varian ini mengalibrasi ulang
+skor model dasar. Ambangnya diterapkan juga pada skor yang sudah tersedia
+dari 414 poster uji NPR. Tidak ada inferensi ulang, penyesuaian ambang,
+atau pelatihan pada data ini. Metadata AI tetap mengikuti simulasi arsip.
+Tidak ada skor yang berjarak paling banyak 0,00005 dari ambang baru.
+
+Deteksi AI utuh naik dari 75 ke 111 dari 228. Salah tanda pada 170 poster
+manual naik dari 6 ke 9. Satu dari 6 kontrol tambahan ikut salah ditandai.
+Pada 10 poster campuran ada satu deteksi baru. Kedua contoh pengguna
+tetap terlewat. Hasil ini melanggar batas kesalahan pada poster manual.
+Rumus, checksum laporan sumber, dan hitungan ada di
+Evaluasi/Setema/validasi-arsip.json.
+
+Hasil uji langsung PNG dan JPG
+
+Pada 8 pasangan terkontrol, deteksi campuran naik dari 3 ke 5 untuk PNG
+dan dari 2 ke 3 untuk JPG. Kontrol manual PNG yang salah ditandai naik
+dari 0 ke 2. Kontrol manual JPG tetap 0. Pada 10 poster AI utuh dari
+koleksi, deteksi naik dari 4 ke 5 untuk PNG dan dari 2 ke 3 untuk JPG.
+
+Pada 11 desain campuran dari kedua kelompok uji, tidak ada kotak yang
+mencapai IoU 0,5 di PNG ataupun JPG. Dari 22 desain manual, satu PNG dan
+dua JPG ikut mendapat kotak. Klasifikasi dan penandaan area tidak lolos
+kriteria uji awal. Kandidat hanya disimpan untuk evaluasi lokal.

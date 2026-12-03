@@ -30,6 +30,17 @@
 
             <p class="pesan-checker" id="pesan-checker" role="alert" aria-live="polite" hidden></p>
 
+            <fieldset class="pilihan-mode-deteksi" id="pilihan-mode-deteksi" aria-label="Mode pemeriksaan">
+                <label>
+                    <input type="radio" name="analysis_mode" value="photo" checked>
+                    <span>Foto</span>
+                </label>
+                <label>
+                    <input type="radio" name="analysis_mode" value="poster">
+                    <span>Poster</span>
+                </label>
+            </fieldset>
+
             <div id="kotak-upload" class="kotak-upload">
                 <div class="area-upload" id="area-drop-gambar">
                     <span class="ikon-upload">@include('icon', ['name' => 'upload', 'style' => 'width:32px;height:32px'])</span>
@@ -72,10 +83,15 @@
                     </div>
 
                     <div id="hasil-analisis" role="status" aria-live="polite" hidden></div>
-                    <button type="button" class="btn btn-primary btn-full tombol-unggah-baru" id="tombol-unggah-baru" hidden>
-                        @include('icon', ['name' => 'upload'])
-                        Analisis gambar lain
-                    </button>
+                    <div class="aksi-hasil" id="aksi-hasil" hidden>
+                        <button type="button" class="btn btn-primary" id="tombol-unggah-baru">
+                            @include('icon', ['name' => 'upload'])
+                            Analisis gambar lain
+                        </button>
+                        @auth
+                            <a href="{{ route('history') }}" class="btn btn-secondary" id="tautan-riwayat-hasil" hidden>Lihat di Riwayat</a>
+                        @endauth
+                    </div>
                 </div>
             </div>
         </div>

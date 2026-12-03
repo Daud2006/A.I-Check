@@ -30,13 +30,18 @@
             </div>
 
             <div class="kartu-statistik">
-                <div class="label-statistik">AI terdeteksi</div>
+                <div class="label-statistik">Buatan A.I</div>
                 <div class="nilai-statistik" id="analisis-ai">0</div>
             </div>
 
             <div class="kartu-statistik">
-                <div class="label-statistik">AI tidak terdeteksi</div>
+                <div class="label-statistik">Tidak Buatan A.I</div>
                 <div class="nilai-statistik" id="analisis-tanpa-ai">0</div>
+            </div>
+
+            <div class="kartu-statistik" id="statistik-belum-pasti" hidden>
+                <div class="label-statistik">Belum bisa dipastikan</div>
+                <div class="nilai-statistik" id="analisis-belum-pasti">0</div>
             </div>
         </div>
 
@@ -62,8 +67,9 @@
                 aria-label="Filter riwayat berdasarkan hasil"
             >
                 <option value="all">Semua hasil</option>
-                <option value="ai">AI terdeteksi</option>
-                <option value="tanpa-ai">AI tidak terdeteksi</option>
+                <option value="ai">Buatan A.I</option>
+                <option value="tanpa-ai">Tidak Buatan A.I</option>
+                <option value="belum-pasti">Belum bisa dipastikan</option>
                 <option value="review">Hasil belum tersedia</option>
             </select>
 
@@ -137,13 +143,18 @@
         {{-- Hasil deteksi --}}
         <div class="skor-detail-riwayat">
             <div class="kotak-skor-detail">
-                <div class="label-skor-detail" id="label-hasil-detail">
-                    Hasil Deteksi
+                <div class="ringkasan-skor-detail">
+                    <div>
+                        <div class="label-skor-detail">Hasil Deteksi</div>
+                        <div class="nilai-skor-detail" id="nilai-ai-detail">-</div>
+                    </div>
+                    <div id="probabilitas-detail-riwayat" hidden>
+                        <div class="label-skor-detail">Probabilitas AI</div>
+                        <div class="nilai-skor-detail" id="nilai-probabilitas-detail">-</div>
+                    </div>
                 </div>
-
-                <div class="nilai-skor-detail" id="nilai-ai-detail">-</div>
+                <p class="catatan-skor-detail" id="catatan-hasil-detail" hidden></p>
             </div>
-
         </div>
 
         {{-- Informasi analisis --}}

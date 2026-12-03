@@ -32,9 +32,11 @@
                 <details>
                     <summary>Apa arti kategori hasil?</summary>
                     <dl>
-                        <dt>AI terdeteksi</dt><dd>Sistem menemukan indikasi bahwa gambar dibuat atau diedit dengan AI.</dd>
-                        <dt>AI tidak terdeteksi</dt><dd>Indikasi AI belum cukup kuat untuk ditandai. Periksa juga sumber gambar jika asalnya penting.</dd>
+                        <dt>Buatan A.I</dt><dd>Sistem menemukan indikasi bahwa gambar dibuat atau diedit dengan AI.</dd>
+                        <dt>Tidak Buatan A.I</dt><dd>Indikasi AI berada di bawah ambang deteksi. Periksa juga sumber gambar jika asalnya penting.</dd>
+                        <dt>Belum bisa dipastikan</dt><dd>Di mode Poster, sinyal AI yang lemah belum cukup untuk menentukan asal desain.</dd>
                     </dl>
+                    <p>Probabilitas AI adalah perkiraan model untuk gambar secara keseluruhan.</p>
                 </details>
                 <details>
                     <summary>Bagaimana kuota dihitung?</summary>

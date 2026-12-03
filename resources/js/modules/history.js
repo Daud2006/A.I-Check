@@ -1,7 +1,7 @@
 
 import Swal from 'sweetalert2';
 import 'sweetalert2/dist/sweetalert2.min.css';
-import { hasilFoto } from './hasil-foto.js';
+import { catatanHasilDeteksi, formatProbabilitasAi, hasilDeteksi } from './hasil-foto.js';
 
 const daftarRiwayat = document.getElementById('daftar-riwayat');
 
@@ -51,7 +51,7 @@ if (daftarRiwayat) {
             return pesanStatus(item.status);
         }
 
-        return hasilFoto(item.label, item.details)?.label || 'Hasil tidak tersedia';
+        return hasilDeteksi(item.label, item.details)?.label || 'Hasil tidak tersedia';
     };
 
     const waktuAnalisis = (value) => {
@@ -72,7 +72,7 @@ if (daftarRiwayat) {
             return 'status-review';
         }
 
-        return hasilFoto(item.label, item.details)?.kelas || 'status-review';
+        return hasilDeteksi(item.label, item.details)?.kelas || 'status-review';
     };
 
     const aturModalDetail = (terbuka) => {
@@ -152,13 +152,17 @@ if (daftarRiwayat) {
 
         document.getElementById('judul-detail-riwayat').textContent = item.name;
 
-        document.getElementById('label-hasil-detail').textContent =
-            'Hasil Deteksi';
+        document.getElementById('nilai-ai-detail').textContent = labelHasil(item);
 
-        document.getElementById('nilai-ai-detail').textContent =
-            item.status === 'completed'
-                ? labelHasil(item)
-                : pesanStatus(item.status);
+        const hasil = item.status === 'completed' ? hasilDeteksi(item.label, item.details) : null;
+        const probabilitas = document.getElementById('probabilitas-detail-riwayat');
+        probabilitas.hidden = !hasil;
+        document.getElementById('nilai-probabilitas-detail').textContent =
+            hasil ? formatProbabilitasAi(item.score) ?? 'Tidak tersedia' : '';
+
+        const catatan = document.getElementById('catatan-hasil-detail');
+        catatan.textContent = hasil ? catatanHasilDeteksi(item.label, item.details) : '';
+        catatan.hidden = !catatan.textContent;
 
         document.getElementById('status-detail-riwayat').textContent =
             pesanStatus(item.status);
@@ -236,8 +240,8 @@ if (daftarRiwayat) {
 
         const date = document.createElement('p');
         date.className = 'tanggal-file-riwayat';
-        date.textContent =
-            `${waktuAnalisis(item.date)} · ID #${String(item.id).slice(-6)}`;
+        const mode = item.details?.analysis_mode === 'poster' ? ' · Poster' : '';
+        date.textContent = `${waktuAnalisis(item.date)} · ID #${String(item.id).slice(-6)}${mode}`;
 
         metadata.append(name, date);
         file.append(icon, metadata);
@@ -285,6 +289,7 @@ if (daftarRiwayat) {
                 const searchableText = [
                     item.name,
                     labelHasil(item),
+                    item.details?.analysis_mode === 'poster' ? 'Poster' : '',
                     item.id,
                 ]
                     .filter((value) => value !== null && value !== undefined)
@@ -298,7 +303,7 @@ if (daftarRiwayat) {
                     return true;
                 }
 
-                const hasil = item.status === 'completed' ? hasilFoto(item.label, item.details) : null;
+                const hasil = item.status === 'completed' ? hasilDeteksi(item.label, item.details) : null;
                 return filterRiwayat.value === (hasil?.kategori ?? 'review');
             });
 
@@ -306,7 +311,7 @@ if (daftarRiwayat) {
         filtered.sort((a, b) => arahUrutan * (Number(b.id) - Number(a.id)));
 
         const hitungKategori = (kategori) => riwayat.filter((item) =>
-            item.status === 'completed' && hasilFoto(item.label, item.details)?.kategori === kategori,
+            item.status === 'completed' && hasilDeteksi(item.label, item.details)?.kategori === kategori,
         ).length;
 
         document.getElementById('total-analisis').textContent =
@@ -314,6 +319,9 @@ if (daftarRiwayat) {
 
         document.getElementById('analisis-ai').textContent = String(hitungKategori('ai'));
         document.getElementById('analisis-tanpa-ai').textContent = String(hitungKategori('tanpa-ai'));
+        const belumPasti = hitungKategori('belum-pasti');
+        document.getElementById('analisis-belum-pasti').textContent = String(belumPasti);
+        document.getElementById('statistik-belum-pasti').hidden = belumPasti === 0;
 
         if (tombolHapusSemua) {
             tombolHapusSemua.disabled = sedangMenghapus;
