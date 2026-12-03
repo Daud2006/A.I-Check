@@ -1,0 +1,87 @@
+﻿CONTOH DETEKSI GAMBAR A.I-CHECK
+
+Pilih mode Foto untuk file dari folder Gambar.
+Pilih mode Poster untuk file dari folder Poster.
+Setiap kelompok berisi lima contoh pada salinan lokal. Mulai dari nomor 01.
+Folder Manusia tampil sebagai Tidak Buatan A.I. Folder A.I tampil sebagai Buatan A.I.
+Contoh dipilih untuk demo berdasarkan hasil inferensi model lokal, ambang fpr5.
+Poster A.I dari DesignTaste tersedia di salinan lokal. Tautan sumbernya ada di bawah.
+
+Sumber dan atribusi
+
+Gambar/Manusia/01-Bangunan-lama.jpg
+ELVIVASDELAGENTE · CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Edificio_antiguo_hoy_Rehabilitaci%C3%B3n_del_Hospital.jpg
+
+Gambar/Manusia/02-Gereja-dan-padang.jpg
+Sandy Gerrard · CC BY-SA 2.0
+https://commons.wikimedia.org/wiki/File:Church_of_St._Margaret_-_geograph.org.uk_-_7856100.jpg
+
+Gambar/Manusia/03-Monumen.jpg
+Ivan Ruggiero · CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Don_Giacomo_Opezzo.jpg
+
+Gambar/A.I/01-Anak-anjing.png
+WasItAIGenerated · hidream-o1-image · CC BY 4.0 (WasItAIGenerated)
+https://huggingface.co/datasets/wasitaigeneratedcom/frontier-image-video-bench-2026-10/resolve/e6a8b83d15fab1da958848368fcd07e943afafd0/images/i27b1ac5afcb6.png
+
+Gambar/A.I/02-Ruang-tamu.png
+WasItAIGenerated · openai/gpt-image-2 · CC BY 4.0 (WasItAIGenerated)
+https://huggingface.co/datasets/wasitaigeneratedcom/frontier-image-video-bench-2026-10/resolve/e6a8b83d15fab1da958848368fcd07e943afafd0/images/i39bd767e5e05.png
+
+Gambar/A.I/03-Sushi.png
+WasItAIGenerated · google/nano-banana-2.1 · CC BY 4.0 (WasItAIGenerated)
+https://huggingface.co/datasets/wasitaigeneratedcom/frontier-image-video-bench-2026-10/resolve/e6a8b83d15fab1da958848368fcd07e943afafd0/images/i01a8d4abe5dc.png
+
+Gambar/A.I/04-Potret.png dan 05-Swafoto.png
+WasItAIGenerated · openai/gpt-image-2 · CC BY 4.0 (WasItAIGenerated)
+https://huggingface.co/datasets/wasitaigeneratedcom/frontier-image-video-bench-2026-10/resolve/e6a8b83d15fab1da958848368fcd07e943afafd0/images/i465c4be3195b.png
+https://huggingface.co/datasets/wasitaigeneratedcom/frontier-image-video-bench-2026-10/resolve/e6a8b83d15fab1da958848368fcd07e943afafd0/images/icf0d0f6fb077.png
+
+Gambar/Manusia/04-Jalur-pepohonan.jpg
+OmegaFallon · CC BY 4.0
+https://commons.wikimedia.org/wiki/File:Tree_path_near_Williamsburg,_VA.jpg
+
+Gambar/Manusia/05-Kereta-metro.jpg
+中少 · CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Exterior_of_L7_Train_(05A136)_at_Jiaokou_Station,_Guangzhou_Metro_20230722-06.jpg
+
+Poster/Manusia/01-Karnaval.jpg
+Halloween roller skating carnival Bring your skates : Prizes will be awarded for costumes / / M. Weitzman. · Weitzman, Martin · https://data.labs.loc.gov/free-to-use/
+https://www.loc.gov/item/98518524/
+
+Poster/Manusia/02-Gunung-berapi.jpg
+Börje Dahrén (UU) · CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:WikimaniaPoster2019_Rhodes_Dahren.pdf
+
+Poster/Manusia/03-Ceres.jpg
+Ceres · Liz Barrios De La Torre · Courtesy NASA/JPL-Caltech · https://www.jpl.nasa.gov/jpl-image-use-policy/
+https://www.jpl.nasa.gov/galleries/visions-of-the-future/
+
+Poster/Manusia/04-Komunitas-Yunani.jpg
+Geraki · CC BY-SA 4.0 · rendisi JPEG halaman 1
+https://commons.wikimedia.org/wiki/File:Poster_of_Wikimedia_Community_User_Group_Greece_for_Wikimania_2019.pdf
+
+Poster/Manusia/05-Bahasa-Wikimedia.jpg
+Subhashish Panigrahi, O Foundation (OFDN) · CC BY 4.0 · rendisi JPEG halaman 1
+https://commons.wikimedia.org/wiki/File:Wikimania_2019_-_Poster_on_Wikimedia_projects_for_indigenous_languages_by_Subhashish_Panigrahi%2C_O_Foundation.pdf
+
+Poster/A.I/01-Keep-Cool.jpg
+keep cool · ArtArk/DesignTaste · Seedream 5.0 Pro · https://huggingface.co/datasets/ArtArk/DesignTaste/blob/main/LICENSE
+https://huggingface.co/datasets/ArtArk/DesignTaste/viewer/generated/test?row=401
+
+Poster/A.I/02-Pameran-fotografi.jpg
+Fotoatelier Wolgensinger – Mit vier Augen · ArtArk/DesignTaste · Nano Banana Pro · https://huggingface.co/datasets/ArtArk/DesignTaste/blob/main/LICENSE
+https://huggingface.co/datasets/ArtArk/DesignTaste/viewer/generated/test?row=160
+
+Poster/A.I/03-Konser-simfoni.jpg
+Sinfoniekonzerte Spielzeit 2025/26 · ArtArk/DesignTaste · GPT-Image-2 · https://huggingface.co/datasets/ArtArk/DesignTaste/blob/main/LICENSE
+https://huggingface.co/datasets/ArtArk/DesignTaste/viewer/generated/test?row=524
+
+Poster/A.I/04-Kisah-fantasi.jpg
+Die unendliche Geschichte · ArtArk/DesignTaste · GPT-Image-2.5 Flare
+https://huggingface.co/datasets/ArtArk/DesignTaste/viewer/generated/test?row=129
+
+Poster/A.I/05-Acara-Digitec.jpg
+Fachreferat von Digitec Galaxus · ArtArk/DesignTaste · Nano Banana Pro
+https://huggingface.co/datasets/ArtArk/DesignTaste/viewer/generated/test?row=244
