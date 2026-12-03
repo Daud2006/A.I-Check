@@ -1,0 +1,74 @@
+Uji deteksi poster A.I-Check
+
+Campuran
+Tiga poster uji dibuat dengan layout programatik dan satu aset gambar AI
+yang ditempatkan pada posisi yang diketahui. Tiga kontrol memakai layout
+yang sama dengan aset foto manusia. File campuran-*.png dan kontrol-*.png
+adalah input model. File acuan-*.png menunjukkan kotak lokasi yang benar.
+Model tidak menerima file acuan saat diuji. Posisi, generator, dan atribusi
+aset dicatat di Campuran/anotasi.csv. Aset logo dibuat untuk uji ini.
+
+Evaluasi
+pembagian-evaluasi.csv mencatat sampel baseline, varian dari brief baseline,
+dan cadangan evaluasi. Cadangan AI memakai brief yang berbeda. Poster
+DesignTaste disimpan untuk evaluasi. Poster manual arsip mewakili desain
+historis, sehingga baseline ini belum mengukur keandalan pada poster manual
+Canva, poster modern, atau semua jenis poster.
+
+baseline.csv berisi hasil untuk poster utuh. prototipe-area.csv berisi
+eksperimen pemindaian potongan bertumpuk pada 6 poster uji. Prototipe
+menggunakan skor piksel model lama dan memilih paling banyak satu kotak.
+IoU mengukur tumpang-tindih antara kotak prediksi dan kotak acuan.
+Ambang skor berasal dari klasifikasi gambar utuh dan belum dikalibrasi
+untuk potongan. Ambang IoU 0,25 dipakai untuk pemeriksaan awal.
+Kotak berukuran tetap. Untuk elemen kecil seperti logo, kotak ini bisa
+terlalu besar untuk mencapai ambang IoU meskipun area yang dipilih tepat.
+
+Uji lanjutan
+Campuran/Tambahan berisi tiga pasangan poster dengan tata letak dan aset
+yang berbeda dari set awal. anotasi.csv mencatat lokasi aset AI.
+Manusia/Modern menambah enam poster manual dari satu seri desainer
+NASA/JPL. Kredit dan izin penggunaan ada di manifest-manusia-modern.csv.
+
+Opsi --area-v2 membandingkan kotak awal dengan pemindaian ulang pada lima
+potongan yang lebih kecil. Hasilnya ada di Evaluasi/prototipe-area-v2.csv
+dan Evaluasi/ringkasan-area-v2.json. Evaluasi/manual-modern.csv berisi
+klasifikasi poster modern secara utuh.
+
+Hasil uji lanjutan
+Kotak awal mencapai IoU minimal 0,25 pada 3 dari 6 poster campuran.
+Pemindaian ulang mencapai ambang itu pada 4 dari 6 poster campuran.
+Kontrol manual yang ikut ditandai turun dari 8 menjadi 6 dari 12 kontrol.
+Perbaikan paling jelas ada pada logo dan stiker. Kotak pada satu latar
+mengecil terlalu jauh, dan kotak pada panel foto meleset dari area acuan.
+Hasil ini masih berupa pengujian prototipe. Uji perlu mencakup beberapa
+sumber desain modern serta poster dengan lokasi elemen AI yang diverifikasi.
+
+Menjalankan ulang dari PowerShell di folder proyek
+
+$env:PYTHONPATH = (Resolve-Path '.\aidetect-engine').Path
+$env:HF_HOME = (Resolve-Path '.\aidetect-engine\.hf_cache').Path
+$env:HF_HUB_OFFLINE = '1'
+& '.\aidetect-engine\.venv-aidetect\Scripts\python.exe' '.\Foto\Poster\evaluasi-poster.py'
+
+Untuk uji lanjutan saja
+
+& '.\aidetect-engine\.venv-aidetect\Scripts\python.exe' '.\Foto\Poster\evaluasi-poster.py' --area-v2
+
+Uji penyaringan kotak
+
+& '.\aidetect-engine\.venv-aidetect\Scripts\python.exe' '.\Foto\Poster\evaluasi-poster.py' --area-v3
+
+Penyaring mengabaikan kotak yang hampir rata. Ambangnya dipilih dari
+contoh awal, lalu dipakai tanpa penyesuaian pada poster Wikimania.
+Pada contoh awal, kontrol yang keliru ditandai turun dari 6 menjadi 2
+dari 12 kontrol. Kotak yang cocok dengan acuan tetap 4 dari 6.
+
+Pada uji Wikimania, kedua metode tidak menandai keempat poster manual.
+Keduanya menemukan area yang cukup cocok pada 1 dari 4 poster campuran.
+Tiga poster lainnya tidak lolos skor pemindaian awal, sebelum penyaring
+dijalankan. Ini membatasi kegunaan metode untuk penandaan di website.
+
+Rincian tiap kotak ada di Evaluasi/prototipe-area-v3.csv. Poster campuran
+dan koordinat acuannya ada di Campuran/Wikimania. Sumber, atribusi, dan
+lisensi poster asli ada di manifest-wikimania.csv.

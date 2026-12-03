@@ -1,0 +1,27 @@
+{
+  "min_edge_density": 0.06,
+  "pilot": {
+    "mixed": 6,
+    "controls": 12,
+    "refined": {
+      "mixed_iou_ge_025": 4,
+      "controls_marked": 6
+    },
+    "filtered": {
+      "mixed_iou_ge_025": 4,
+      "controls_marked": 2
+    }
+  },
+  "wikimania": {
+    "mixed": 4,
+    "controls": 4,
+    "refined": {
+      "mixed_iou_ge_025": 1,
+      "controls_marked": 0
+    },
+    "filtered": {
+      "mixed_iou_ge_025": 1,
+      "controls_marked": 0
+    }
+  }
+}

@@ -30,13 +30,13 @@
             </div>
 
             <div class="kartu-statistik">
-                <div class="label-statistik">Hasil AI</div>
+                <div class="label-statistik">AI terdeteksi</div>
                 <div class="nilai-statistik" id="analisis-ai">0</div>
             </div>
 
             <div class="kartu-statistik">
-                <div class="label-statistik">Rata-rata probabilitas AI</div>
-                <div class="nilai-statistik" id="rata-rata-skor">0%</div>
+                <div class="label-statistik">AI tidak terdeteksi</div>
+                <div class="nilai-statistik" id="analisis-tanpa-ai">0</div>
             </div>
         </div>
 
@@ -62,12 +62,9 @@
                 aria-label="Filter riwayat berdasarkan hasil"
             >
                 <option value="all">Semua hasil</option>
-                <option value="ai">Semua hasil AI</option>
-                <option value="ai-generated">AI-Generated</option>
-                <option value="ai-edited">AI-Edited</option>
-                <option value="real">Real (Gambar asli)</option>
-                <option value="uncertain">Uncertain (Belum pasti)</option>
-                <option value="review">Belum selesai atau gagal</option>
+                <option value="ai">AI terdeteksi</option>
+                <option value="tanpa-ai">AI tidak terdeteksi</option>
+                <option value="review">Hasil belum tersedia</option>
             </select>
 
             <select
@@ -76,8 +73,7 @@
                 aria-label="Urutkan riwayat"
             >
                 <option value="newest">Terbaru</option>
-                <option value="highest">Probabilitas AI tertinggi</option>
-                <option value="lowest">Probabilitas AI terendah</option>
+                <option value="oldest">Terlama</option>
             </select>
         </div>
 
@@ -138,7 +134,7 @@
             </p>
         </div>
 
-        {{-- Hasil dan probabilitas --}}
+        {{-- Hasil deteksi --}}
         <div class="skor-detail-riwayat">
             <div class="kotak-skor-detail">
                 <div class="label-skor-detail" id="label-hasil-detail">
@@ -148,17 +144,6 @@
                 <div class="nilai-skor-detail" id="nilai-ai-detail">-</div>
             </div>
 
-            <div class="kotak-skor-detail netral">
-                <div class="label-skor-detail">Probabilitas AI</div>
-
-                <div
-                    class="nilai-skor-detail"
-                    style="color:#10243e"
-                    id="nilai-manusia-detail"
-                >
-                    0%
-                </div>
-            </div>
         </div>
 
         {{-- Informasi analisis --}}
@@ -182,16 +167,8 @@
                 <strong id="basis-detail-riwayat">-</strong>
             </div>
             <div class="baris-info-detail">
-                <span>Operating point dan ambang AI</span>
-                <strong id="ambang-detail-riwayat">-</strong>
-            </div>
-            <div class="baris-info-detail">
                 <span>Metadata</span>
                 <strong id="metadata-detail-riwayat">-</strong>
-            </div>
-            <div class="baris-info-detail">
-                <span>Skor per model</span>
-                <strong id="model-detail-riwayat">-</strong>
             </div>
         </div>
 

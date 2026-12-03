@@ -32,15 +32,9 @@
                 <details>
                     <summary>Apa arti kategori hasil?</summary>
                     <dl>
-                        <dt>AI-GENERATED</dt><dd>Gambar kemungkinan dibuat dengan AI.</dd>
-                        <dt>AI-EDITED</dt><dd>Gambar kemungkinan diedit dengan bantuan AI.</dd>
-                        <dt>REAL</dt><dd>Gambar cenderung berasal dari manusia menurut model.</dd>
-                        <dt>UNCERTAIN</dt><dd>Model belum cukup yakin untuk menentukan kategori gambar.</dd>
+                        <dt>AI terdeteksi</dt><dd>Sistem menemukan indikasi bahwa gambar dibuat atau diedit dengan AI.</dd>
+                        <dt>AI tidak terdeteksi</dt><dd>Indikasi AI belum cukup kuat untuk ditandai. Periksa juga sumber gambar jika asalnya penting.</dd>
                     </dl>
-                </details>
-                <details>
-                    <summary>Bagaimana membaca Probabilitas AI?</summary>
-                    <p>Angka ini menunjukkan seberapa kuat model mendeteksi indikasi AI pada gambar. Untuk keputusan penting, periksa juga sumber dan konteks gambar.</p>
                 </details>
                 <details>
                     <summary>Bagaimana kuota dihitung?</summary>

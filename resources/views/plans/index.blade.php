@@ -37,6 +37,7 @@
                     <p class="billing-plan-price"><strong>Rp0</strong></p>
                     <ul class="billing-plan-benefits">
                         <li><strong>{{ $freeLimit }} analisis</strong> dalam 7 hari berjalan</li>
+                        <li>Maksimal <strong>10 MB</strong> per gambar</li>
                         <li>Antrean reguler</li>
                     </ul>
                     <a href="{{ route('checker') }}" class="btn btn-secondary">Buka Deteksi Gambar</a>
@@ -61,6 +62,7 @@
                                         <strong>{{ number_format($plan->analysis_limit, 0, ',', '.') }} analisis</strong> dalam 7 hari berjalan
                                     @endif
                                 </li>
+                                <li>Maksimal <strong>10 MB</strong> per gambar</li>
                             </ul>
 
                             <a href="{{ route('checkout.show', $plan) }}" class="btn btn-primary">Beli</a>
@@ -77,7 +79,7 @@
             @if ($plans->isNotEmpty())
                 <p class="billing-payment-note">Prioritas di antrean analisis berlaku untuk semua paket Premium.</p>
             @endif
-            <p class="billing-payment-note">Semua paket mendukung unggahan hingga 10 MB, riwayat, dan cetak laporan.</p>
+            <p class="billing-payment-note">Riwayat dan cetak laporan tersedia di semua paket.</p>
 
             @if ($plans->isNotEmpty() && $midtransConfigured)
                 <p class="billing-payment-note">

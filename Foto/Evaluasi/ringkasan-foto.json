@@ -1,0 +1,64 @@
+{
+  "seed": 20261127,
+  "split_counts": {
+    "latih": 120,
+    "kalibrasi": 80,
+    "uji": 80
+  },
+  "unseen_generators": [
+    "ideogram/v4.5",
+    "recraft/v4.1"
+  ],
+  "base_model_hashes": {
+    "fusion.json": "75afe083c031bb76ec507b0fc0a683a17d3964a9bca62024fdf2cc9c6950c9ff",
+    "probe.json": "218ddcc23ea0ed58dfbf4dcca611d261276326bf7180100353451bc4887f4f49"
+  },
+  "dtype": "float32",
+  "baseline_fpr5_threshold": 0.7241495558491208,
+  "candidate_fpr5_threshold": 0.514619194330087,
+  "calibration_fpr_target": 0.05,
+  "calibration_human_flagged": 2,
+  "results": {
+    "original": {
+      "baseline": {
+        "ai_detected": 25,
+        "ai_missed": 15,
+        "human_correct": 36,
+        "human_flagged": 4,
+        "unseen_generator_detected": 13,
+        "unseen_generator_total": 20,
+        "pixel_score_roc_auc": 0.8738
+      },
+      "candidate": {
+        "ai_detected": 37,
+        "ai_missed": 3,
+        "human_correct": 39,
+        "human_flagged": 1,
+        "unseen_generator_detected": 19,
+        "unseen_generator_total": 20,
+        "pixel_score_roc_auc": 0.9956
+      }
+    },
+    "jpeg90": {
+      "baseline": {
+        "ai_detected": 10,
+        "ai_missed": 30,
+        "human_correct": 39,
+        "human_flagged": 1,
+        "unseen_generator_detected": 3,
+        "unseen_generator_total": 20,
+        "pixel_score_roc_auc": 0.6888
+      },
+      "candidate": {
+        "ai_detected": 31,
+        "ai_missed": 9,
+        "human_correct": 39,
+        "human_flagged": 1,
+        "unseen_generator_detected": 13,
+        "unseen_generator_total": 20,
+        "pixel_score_roc_auc": 0.9794
+      }
+    }
+  },
+  "seconds": 894.36
+}

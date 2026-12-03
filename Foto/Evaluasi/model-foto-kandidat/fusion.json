@@ -1,0 +1,31 @@
+{
+  "backends": [
+    "commforensics384",
+    "clip-probe",
+    "haywoodsloan",
+    "commforensics224"
+  ],
+  "calibrators": {
+    "commforensics384": {
+      "a": 0.2237573957055845,
+      "b": 1.1156932987914931
+    },
+    "haywoodsloan": {
+      "a": 0.35271308061879697,
+      "b": 1.3803066587881272
+    },
+    "commforensics224": {
+      "a": 0.2923441337048078,
+      "b": 1.2642278709432164
+    },
+    "clip-probe": {
+      "a": 3.4058441488033315,
+      "b": -0.028917733593315717
+    }
+  },
+  "weights": {},
+  "thresholds": {
+    "fpr5": 0.514619194330087
+  },
+  "dtype": "float32"
+}

@@ -1,0 +1,27 @@
+﻿set,path,label,reference_box_xyxy,original_peak,refined_peak,original_box_xyxy,refined_box_xyxy,original_iou,refined_iou,edge_density,filtered_box_xyxy,filtered_iou
+awal,Campuran/campuran-logo.png,campuran,"[542, 95, 712, 265]",0.885959,0.962879,"[461, 0, 768, 410]","[522, 82, 707, 328]",0.22960197028680385,0.6050474547023296,0.132187,"[522, 82, 707, 328]",0.6050474547023296
+awal,Campuran/kontrol-logo.png,kontrol,,0.785237,0.7186,"[461, 0, 768, 410]",,0.0,0.0,,,0.0
+awal,Campuran/campuran-ilustrasi.png,campuran,"[56, 287, 712, 827]",0.913727,0.845858,"[230, 307, 538, 717]","[230, 307, 538, 717]",0.35648148148148145,0.35648148148148145,0.351743,"[230, 307, 538, 717]",0.35648148148148145
+awal,Campuran/kontrol-ilustrasi.png,kontrol,,0.693748,,,,0.0,0.0,,,0.0
+awal,Campuran/campuran-latar.png,campuran,"[0, 230, 768, 880]",0.906662,0.908419,"[461, 307, 768, 717]","[584, 307, 768, 553]",0.2521434294871795,0.09067307692307693,0.178135,"[584, 307, 768, 553]",0.09067307692307693
+awal,Campuran/kontrol-latar.png,kontrol,,0.610279,,,,0.0,0.0,,,0.0
+tambahan,Campuran/Tambahan/campuran-stiker.png,campuran,"[65, 703, 209, 847]",0.754489,0.853368,"[0, 614, 307, 1024]","[61, 696, 246, 942]",0.16474139985699532,0.45563612392880687,0.146446,"[61, 696, 246, 942]",0.45563612392880687
+tambahan,Campuran/Tambahan/kontrol-stiker.png,kontrol,,0.761223,0.777545,"[0, 307, 307, 717]","[123, 471, 307, 717]",0.0,0.0,0.012675,,0.0
+tambahan,Campuran/Tambahan/campuran-foto-panel.png,campuran,"[274, 350, 706, 674]",0.734102,0.734833,"[461, 0, 768, 410]","[522, 82, 707, 328]",0.05853355525647254,0.0,0.0,,0.0
+tambahan,Campuran/Tambahan/kontrol-foto-panel.png,kontrol,,0.762803,0.734833,"[461, 614, 768, 1024]","[461, 614, 768, 1024]",0.0,0.0,0.041761,,0.0
+tambahan,Campuran/Tambahan/campuran-latar-lebar.png,campuran,"[0, 507, 768, 935]",0.761529,0.761199,"[230, 614, 538, 1024]","[230, 614, 538, 1024]",0.27762863785957387,0.27762863785957387,0.289498,"[230, 614, 538, 1024]",0.27762863785957387
+tambahan,Campuran/Tambahan/kontrol-latar-lebar.png,kontrol,,0.746853,0.734833,"[461, 0, 768, 410]","[461, 0, 768, 410]",0.0,0.0,0.021277,,0.0
+manual-modern,Manusia/Modern/jpl-grand_tour.jpg,kontrol,,0.714744,,,,0.0,0.0,,,0.0
+manual-modern,Manusia/Modern/jpl-enceladus.jpg,kontrol,,0.651093,,,,0.0,0.0,,,0.0
+manual-modern,Manusia/Modern/jpl-venus.jpg,kontrol,,0.74572,0.627758,"[307, 0, 717, 611]",,0.0,0.0,,,0.0
+manual-modern,Manusia/Modern/jpl-ceres.jpg,kontrol,,0.816102,0.848016,"[0, 917, 410, 1528]","[0, 917, 246, 1284]",0.0,0.0,0.048778,,0.0
+manual-modern,Manusia/Modern/jpl-kepler186f.jpg,kontrol,,0.857944,0.894451,"[614, 0, 1024, 610]","[778, 244, 1024, 610]",0.0,0.0,0.105704,"[778, 244, 1024, 610]",0.0
+manual-modern,Manusia/Modern/jpl-nightlife.jpg,kontrol,,0.88173,0.887472,"[307, 0, 717, 610]","[471, 0, 717, 366]",0.0,0.0,0.168968,"[471, 0, 717, 366]",0.0
+wikimania,Manusia/Wikimania/wikimania-greece.jpg,kontrol,,0.238921,,,,0.0,0.0,,,0.0
+wikimania,Campuran/Wikimania/campuran-greece.png,campuran,"[528, 306, 874, 578]",0.263046,,,,0.0,0.0,,,0.0
+wikimania,Manusia/Wikimania/wikimania-wikidata.jpg,kontrol,,0.424754,,,,0.0,0.0,,,0.0
+wikimania,Campuran/Wikimania/campuran-wikidata.png,campuran,"[60, 396, 355, 637]",0.876117,0.917251,"[150, 425, 350, 708]","[230, 425, 350, 595]",0.49709830587959436,0.2869400098459807,0.315754,"[230, 425, 350, 595]",0.2869400098459807
+wikimania,Manusia/Wikimania/wikimania-volcanoes.jpg,kontrol,,0.316305,,,,0.0,0.0,,,0.0
+wikimania,Campuran/Wikimania/campuran-volcanoes.png,campuran,"[557, 217, 826, 679]",0.301905,,,,0.0,0.0,,,0.0
+wikimania,Manusia/Wikimania/wikimania-languages.jpg,kontrol,,0.633272,,,,0.0,0.0,,,0.0
+wikimania,Campuran/Wikimania/campuran-languages.png,campuran,"[134, 579, 326, 767]",0.633272,,,,0.0,0.0,,,0.0

@@ -216,10 +216,6 @@
     justify-content: space-between;
     margin-top: 20px;
 }
-.scan-score-label {
-    color: #475569;
-    font-size: 12px;
-}
 .scan-score-value {
     margin-top: 4px;
     font-size: 20px;

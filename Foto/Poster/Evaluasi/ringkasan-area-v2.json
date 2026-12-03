@@ -1,0 +1,30 @@
+{
+  "awal": {
+    "mixed": 3,
+    "controls": 3,
+    "original_iou_ge_025": 2,
+    "refined_iou_ge_025": 2,
+    "controls_marked_original": 1,
+    "controls_marked_refined": 0
+  },
+  "tambahan": {
+    "mixed": 3,
+    "controls": 3,
+    "original_iou_ge_025": 1,
+    "refined_iou_ge_025": 2,
+    "controls_marked_original": 3,
+    "controls_marked_refined": 3
+  },
+  "manual-modern": {
+    "mixed": 0,
+    "controls": 6,
+    "original_iou_ge_025": 0,
+    "refined_iou_ge_025": 0,
+    "controls_marked_original": 4,
+    "controls_marked_refined": 3
+  },
+  "modern_whole_verdicts": {
+    "UNCERTAIN": 1,
+    "REAL": 5
+  }
+}

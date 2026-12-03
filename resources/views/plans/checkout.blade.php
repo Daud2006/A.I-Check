@@ -15,6 +15,7 @@
                 </p>
                 <ul class="billing-plan-benefits">
                     <li>{{ $plan->analysis_limit === null ? 'Analisis tanpa batas' : number_format($plan->analysis_limit, 0, ',', '.').' analisis dalam 7 hari berjalan' }}</li>
+                    <li>Maksimal <strong>10 MB</strong> per gambar</li>
                     <li>Prioritas di antrean analisis</li>
                 </ul>
 

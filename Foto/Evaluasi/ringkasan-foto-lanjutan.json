@@ -1,0 +1,39 @@
+{
+  "mirage-original": {
+    "ai": 18,
+    "real": 18,
+    "active": {
+      "ai_detected": 12,
+      "human_flagged": 4
+    },
+    "candidate": {
+      "ai_detected": 13,
+      "human_flagged": 8
+    }
+  },
+  "simulasi-screenshot": {
+    "ai": 18,
+    "real": 18,
+    "active": {
+      "ai_detected": 14,
+      "human_flagged": 4
+    },
+    "candidate": {
+      "ai_detected": 15,
+      "human_flagged": 12
+    }
+  },
+  "whatsapp": {
+    "ai": 9,
+    "real": 9,
+    "active": {
+      "ai_detected": 0,
+      "human_flagged": 0
+    },
+    "candidate": {
+      "ai_detected": 7,
+      "human_flagged": 1
+    }
+  },
+  "seconds": 280.86
+}

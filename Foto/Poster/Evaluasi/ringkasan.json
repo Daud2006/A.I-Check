@@ -1,0 +1,21 @@
+{
+  "model_dir": "models_permissive",
+  "operating_point": "fpr5",
+  "threshold": 0.7241495558491208,
+  "low_threshold": 0.5271560140709308,
+  "startup_seconds": 77.86,
+  "baseline": {
+    "ai": {
+      "REAL": 10,
+      "AI-GENERATED": 8,
+      "UNCERTAIN": 6
+    },
+    "real": {
+      "REAL": 16,
+      "UNCERTAIN": 6,
+      "AI-GENERATED": 2
+    }
+  },
+  "mixed_with_box_iou_at_least_0_25": 2,
+  "manual_controls_marked": 1
+}

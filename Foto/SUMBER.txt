@@ -1,0 +1,57 @@
+Koleksi gambar A.I-Check
+
+Sumber dataset
+https://huggingface.co/datasets/wasitaigeneratedcom/frontier-image-video-bench-2026-10
+
+Dokumentasi dan lisensi
+https://github.com/wasitaigenerated/ai-image-detection-benchmark#license
+
+Foto/AI berisi keluaran generator yang dilabeli oleh pembuat benchmark.
+Contoh foldernya ChatGPT-GPT-Image, Gemini-Nano-Banana, FLUX, Ideogram,
+dan Seedream. Nama model persisnya tercatat di manifest.
+Foto/Manusia berisi foto yang dilabeli real oleh pembuat benchmark.
+manifest.csv mencatat label, model, atribusi, lisensi, tautan, dan SHA-256
+untuk tiap file. Label ai = buatan AI dan real = foto manusia.
+
+Gambar AI memakai CC BY 4.0 dari WasItAIGenerated. Foto manusia mengikuti
+lisensi dan atribusi masing-masing di manifest.csv.
+
+Sampel diambil dari varian original benchmark. Penerbit sudah melepas
+metadata EXIF, XMP, dan C2PA. Gunakan sampel ini untuk menilai deteksi
+berdasarkan gambar. Uji deteksi berbasis metadata memerlukan file sumber
+dengan metadata yang masih utuh.
+
+Foto/Poster/AI berisi poster AI berdasarkan generator dari DesignTaste.
+Lisensi atau ketentuan tiap sumber dicatat dalam manifest poster. Gunakan
+poster DesignTaste untuk evaluasi dan periksa hak penggunaan sebelum
+memasukkannya ke pelatihan.
+https://huggingface.co/datasets/ArtArk/DesignTaste
+https://huggingface.co/datasets/ArtArk/DesignTaste/blob/main/LICENSE
+
+Foto/Poster/Manusia berisi scan poster historis karya manusia dari koleksi
+Free to Use and Reuse milik Library of Congress. Kumpulan ini mewakili
+desain historis. Evaluasi poster modern perlu contoh desain manual modern.
+https://data.labs.loc.gov/free-to-use/
+
+Sisihkan data uji sebelum pelatihan. Untuk poster AI dari brief yang sama,
+pakai group_id di manifest agar variasinya tetap dalam pembagian yang sama.
+Koleksi ini belum mencakup keluaran Canva yang terverifikasi atau kotak
+acuan dari poster campuran buatan pengguna. Contoh uji terkontrol dan
+kotak acuannya tersedia di Poster/Campuran serta Poster/Campuran/Tambahan.
+
+Poster/Manusia/Modern berisi enam poster buatan desainer dari seri Visions
+of the Future. Gunakan seri ini untuk evaluasi. Atribusi per gambar dicatat
+di Poster/manifest-manusia-modern.csv. Courtesy NASA/JPL-Caltech.
+https://www.jpl.nasa.gov/galleries/visions-of-the-future/
+https://www.jpl.nasa.gov/jpl-image-use-policy/
+
+Evaluasi/Sumber-Baru menyimpan foto Mirage-Test dan salinan WhatsApp dari
+benchmark WasItAIGenerated khusus untuk pengujian. Sumber, revisi, lisensi,
+dan atribusi tercatat dalam Evaluasi/Sumber-Baru/manifest.csv.
+https://huggingface.co/datasets/Yunncheng/Mirage-Test
+
+Poster/Manusia/Wikimania berisi empat JPEG poster konferensi tahun 2019.
+Poster/Campuran/Wikimania menyimpan versi yang diberi satu potongan gambar
+AI untuk pengujian. Atribusi, perubahan, dan kotak acuan tercatat dalam
+Poster/manifest-wikimania.csv dan Poster/Campuran/Wikimania/anotasi.csv.
+https://commons.wikimedia.org/wiki/Category:Wikimania_2019_Posters

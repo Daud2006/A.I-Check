@@ -1,6 +1,7 @@
 
 import Swal from 'sweetalert2';
 import 'sweetalert2/dist/sweetalert2.min.css';
+import { hasilFoto } from './hasil-foto.js';
 
 const daftarRiwayat = document.getElementById('daftar-riwayat');
 
@@ -23,28 +24,6 @@ if (daftarRiwayat) {
     let halaman = 1;
     let idRiwayatAktif = null;
     let sedangMenghapus = false;
-
-    // Mengubah skor menjadi angka yang valid.
-    // Mendukung angka maupun string desimal dari Laravel.
-    const skorNumerik = (item) => {
-        if (item.score === null || item.score === undefined || item.score === '') {
-            return null;
-        }
-
-        const score = Number(item.score);
-
-        return Number.isFinite(score) && score >= 0 && score <= 1
-            ? score
-            : null;
-    };
-
-    const nilaiSkor = (item) => {
-        const score = skorNumerik(item);
-
-        return score !== null
-            ? `${(score * 100).toFixed(2)}%`
-            : 'Tidak tersedia';
-    };
 
     const tampilkanNotifikasi = (icon, title, text = '') => Swal.fire({
         toast: true,
@@ -72,12 +51,7 @@ if (daftarRiwayat) {
             return pesanStatus(item.status);
         }
 
-        return {
-            'AI-GENERATED': 'AI-GENERATED',
-            'AI-EDITED': 'AI-EDITED',
-            REAL: 'REAL',
-            UNCERTAIN: 'UNCERTAIN',
-        }[item.label] || 'Hasil tidak tersedia';
+        return hasilFoto(item.label, item.details)?.label || 'Hasil tidak tersedia';
     };
 
     const waktuAnalisis = (value) => {
@@ -98,22 +72,7 @@ if (daftarRiwayat) {
             return 'status-review';
         }
 
-        if (
-            item.label === 'AI-GENERATED'
-            || item.label === 'AI-EDITED'
-        ) {
-            return 'status-ai';
-        }
-
-        if (item.label === 'REAL') {
-            return 'status-real';
-        }
-
-        if (item.label === 'UNCERTAIN') {
-            return 'status-uncertain';
-        }
-
-        return 'status-review';
+        return hasilFoto(item.label, item.details)?.kelas || 'status-review';
     };
 
     const aturModalDetail = (terbuka) => {
@@ -201,11 +160,6 @@ if (daftarRiwayat) {
                 ? labelHasil(item)
                 : pesanStatus(item.status);
 
-        document.getElementById('nilai-manusia-detail').textContent =
-            item.status === 'completed'
-                ? nilaiSkor(item)
-                : 'Tidak tersedia';
-
         document.getElementById('status-detail-riwayat').textContent =
             pesanStatus(item.status);
 
@@ -218,26 +172,8 @@ if (daftarRiwayat) {
         const details = item.details && typeof item.details === 'object'
             ? item.details
             : {};
-        const formatProbabilitas = (value) => (
-            typeof value === 'number' && Number.isFinite(value)
-                ? `${(value * 100).toFixed(2)}%`
-                : null
-        );
-        const modelScores = details.per_model && typeof details.per_model === 'object'
-            ? Object.entries(details.per_model)
-                .filter(([, score]) => formatProbabilitas(score) !== null)
-                .map(([model, score]) => `${model}: ${formatProbabilitas(score)}`)
-                .join(' · ')
-            : '';
-
         document.getElementById('basis-detail-riwayat').textContent =
             details.basis || 'Rincian tidak tersedia untuk analisis lama.';
-
-        const threshold = formatProbabilitas(details.threshold);
-        document.getElementById('ambang-detail-riwayat').textContent =
-            threshold
-                ? `${details.operating_point || 'Tidak tersedia'} · ${threshold}`
-                : 'Tidak tersedia';
 
         document.getElementById('metadata-detail-riwayat').textContent =
             details.metadata_says_ai === true
@@ -245,9 +181,6 @@ if (daftarRiwayat) {
                 : details.basis
                     ? 'Tidak ditemukan penanda provenance AI yang dikenali.'
                     : 'Tidak tersedia untuk analisis lama.';
-
-        document.getElementById('model-detail-riwayat').textContent =
-            modelScores || 'Tidak tersedia untuk analisis lama.';
 
         const gambar = document.getElementById('gambar-detail-riwayat');
         const pesanGambar = document.getElementById('pesan-gambar-detail-riwayat');
@@ -313,32 +246,6 @@ if (daftarRiwayat) {
         result.className = `status-pill ${kelasStatus(item)}`;
         result.textContent = labelHasil(item);
 
-        const scoreContainer = document.createElement('div');
-
-        const scoreHeading = document.createElement('div');
-        scoreHeading.className = 'kepala-skor-riwayat';
-
-        const scoreLabel = document.createElement('span');
-        scoreLabel.style.color = '#94a3b8';
-        scoreLabel.textContent = 'Probabilitas AI';
-
-        const scoreValue = document.createElement('strong');
-        scoreValue.textContent = nilaiSkor(item);
-
-        scoreHeading.append(scoreLabel, scoreValue);
-
-        const track = document.createElement('div');
-        track.className = 'lajur-skor-riwayat';
-
-        const fill = document.createElement('div');
-        fill.className = 'isi-skor-riwayat';
-
-        const score = skorNumerik(item) ?? 0;
-        fill.style.width = `${score * 100}%`;
-
-        track.append(fill);
-        scoreContainer.append(scoreHeading, track);
-
         const actions = document.createElement('div');
         actions.className = 'aksi-riwayat';
 
@@ -363,7 +270,7 @@ if (daftarRiwayat) {
 
         actions.append(viewButton, deleteButton);
 
-        row.append(file, result, scoreContainer, actions);
+        row.append(file, result, actions);
 
         return row;
     };
@@ -377,7 +284,7 @@ if (daftarRiwayat) {
             .filter((item) => {
                 const searchableText = [
                     item.name,
-                    item.label,
+                    labelHasil(item),
                     item.id,
                 ]
                     .filter((value) => value !== null && value !== undefined)
@@ -391,75 +298,22 @@ if (daftarRiwayat) {
                     return true;
                 }
 
-                if (item.status !== 'completed') {
-                    return filterRiwayat.value === 'review';
-                }
-
-                if (filterRiwayat.value === 'ai') {
-                    return (
-                        item.label === 'AI-GENERATED'
-                        || item.label === 'AI-EDITED'
-                    );
-                }
-
-                if (filterRiwayat.value === 'ai-generated') {
-                    return item.label === 'AI-GENERATED';
-                }
-
-                if (filterRiwayat.value === 'ai-edited') {
-                    return item.label === 'AI-EDITED';
-                }
-
-                if (filterRiwayat.value === 'real') {
-                    return item.label === 'REAL';
-                }
-
-                if (filterRiwayat.value === 'uncertain') {
-                    return item.label === 'UNCERTAIN';
-                }
-
-                return false;
+                const hasil = item.status === 'completed' ? hasilFoto(item.label, item.details) : null;
+                return filterRiwayat.value === (hasil?.kategori ?? 'review');
             });
 
-        filtered.sort((a, b) => {
-            const scoreA = skorNumerik(a);
-            const scoreB = skorNumerik(b);
+        const arahUrutan = urutanRiwayat?.value === 'oldest' ? -1 : 1;
+        filtered.sort((a, b) => arahUrutan * (Number(b.id) - Number(a.id)));
 
-            if (urutanRiwayat?.value === 'highest') {
-                return (scoreB ?? -1) - (scoreA ?? -1);
-            }
-
-            if (urutanRiwayat?.value === 'lowest') {
-                return (scoreA ?? 2) - (scoreB ?? 2);
-            }
-
-            return Number(b.id) - Number(a.id);
-        });
-
-        const completed = riwayat
-            .filter((item) => item.status === 'completed')
-            .map(skorNumerik)
-            .filter((score) => score !== null);
-
-        const average = completed.length
-            ? completed.reduce((sum, score) => sum + score, 0) / completed.length
-            : 0;
+        const hitungKategori = (kategori) => riwayat.filter((item) =>
+            item.status === 'completed' && hasilFoto(item.label, item.details)?.kategori === kategori,
+        ).length;
 
         document.getElementById('total-analisis').textContent =
             String(riwayat.length);
 
-        document.getElementById('analisis-ai').textContent = String(
-            riwayat.filter((item) =>
-                item.status === 'completed'
-                && (
-                    item.label === 'AI-GENERATED'
-                    || item.label === 'AI-EDITED'
-                ),
-            ).length,
-        );
-
-        document.getElementById('rata-rata-skor').textContent =
-            `${(average * 100).toFixed(2)}%`;
+        document.getElementById('analisis-ai').textContent = String(hitungKategori('ai'));
+        document.getElementById('analisis-tanpa-ai').textContent = String(hitungKategori('tanpa-ai'));
 
         if (tombolHapusSemua) {
             tombolHapusSemua.disabled = sedangMenghapus;

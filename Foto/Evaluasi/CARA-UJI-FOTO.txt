@@ -1,0 +1,87 @@
+Uji kandidat model Foto A.I-Check
+
+1. Fungsi
+
+   Melatih ulang lapisan klasifikasi pada fitur dari backbone PE Core dan
+   mengkalibrasi gabungan skor dari empat model yang sudah tersedia.
+   Bobot utama model tetap sama.
+   Kandidat disimpan di Evaluasi/model-foto-kandidat.
+
+2. Jalankan uji
+
+   Salin perintah berikut ke PowerShell dari folder proyek.
+
+   $env:PYTHONPATH = (Resolve-Path '.\aidetect-engine').Path
+   $env:HF_HOME = (Resolve-Path '.\aidetect-engine\.hf_cache').Path
+   $env:HF_HUB_OFFLINE = '1'
+   & '.\aidetect-engine\.venv-aidetect\Scripts\python.exe' '.\Foto\latih-foto.py'
+
+   Uji memakai CPU dan model yang sudah diunduh sebelumnya. Skrip menulis
+   ulang laporan eksperimen dengan pembagian sampel yang sama.
+
+3. Baca hasil
+
+   pembagian-foto.csv mencatat 120 foto latihan, 80 foto kalibrasi, dan
+   80 foto uji. Tiap kelompok berisi jumlah foto AI dan manusia yang sama.
+   Ideogram v4.5 dan Recraft v4.1 disisihkan khusus untuk pengujian kandidat.
+   Setiap file yang dipilih diverifikasi dengan SHA-256. Pembagian foto
+   manusia juga memisahkan nama fotografer yang tercantum di manifest.
+
+   hasil-uji-original.csv membandingkan kedua model pada file uji asli.
+   hasil-uji-jpeg90.csv menguji ulang file yang sama setelah seluruh
+   gambar disimpan sementara sebagai JPEG kualitas 90 di memori.
+   Keduanya memakai kelompok uji yang sama.
+
+   ringkasan-foto.json mencatat jumlah AI terdeteksi, foto AI terlewat,
+   dan foto manusia yang keliru ditandai untuk kedua model. Target salah
+   tandai 5 persen diterapkan pada data kalibrasi. Hasil uji menjadi
+   pengukuran terpisah.
+
+   Semua sampel Foto berasal dari satu benchmark. Sumber foto manusia
+   dan gambar AI memiliki karakteristik yang berbeda. Konversi JPEG
+   membantu menguji dampak format tanpa menghilangkan semua artefak sumber.
+   Foto terkompresi, tangkapan layar, dan file dengan riwayat penyuntingan
+   yang berbeda tetap perlu contoh uji tersendiri.
+
+4. Hasil uji lokal
+
+   File asli
+   Model aktif   mendeteksi 25/40 foto AI dan keliru menandai 4/40 foto manusia.
+   Kandidat Foto mendeteksi 37/40 foto AI dan keliru menandai 1/40 foto manusia.
+
+   JPEG kualitas 90
+   Model aktif   mendeteksi 10/40 foto AI dan keliru menandai 1/40 foto manusia.
+   Kandidat Foto mendeteksi 31/40 foto AI dan keliru menandai 1/40 foto manusia.
+
+   Pada 20 file asli dari dua generator yang disisihkan dari pelatihan,
+   model aktif mendeteksi 13 dan kandidat mendeteksi 19.
+
+   Pelatihan, kalibrasi, dan kedua uji selesai dalam sekitar 15 menit
+   pada CPU laptop ini. Website masih memuat model aktif dari folder
+   aidetect-engine/models_permissive.
+
+5. Uji sumber baru dan salinan WhatsApp
+
+   Dari folder proyek di PowerShell, pakai tiga baris pengaturan pada
+   langkah 2, lalu jalankan perintah berikut.
+
+   & '.\aidetect-engine\.venv-aidetect\Scripts\python.exe' '.\Foto\uji-foto-lanjutan.py'
+
+   Pakai --siapkan setelah nama skrip untuk mengambil sampel publik jika
+   folder Sumber-Baru belum ada. Pengunduhan pertama sekitar 34 MiB.
+   Daftar file, atribusi, dan SHA-256 ada di Sumber-Baru/manifest.csv.
+
+   Jumlah deteksi AI dan foto manusia yang keliru ditandai
+                               Aktif            Kandidat
+   Mirage-Test asli            12/18 dan 4/18   13/18 dan 8/18
+   Simulasi tangkapan layar    14/18 dan 4/18   15/18 dan 12/18
+   Salinan WhatsApp             0/9  dan 0/9     7/9  dan 1/9
+
+   Mirage-Test memakai tiga kategori yang seimbang, yaitu hewan, objek,
+   dan pemandangan. Simulasi tangkapan layar menguji foto yang sama saat
+   diperkecil dan ditempatkan pada latar seperti penampil gambar. Salinan
+   WhatsApp berasal dari 18 foto uji pada benchmark lama.
+
+   Hasil sumber baru menunjukkan kandidat terlalu sering menandai foto
+   manusia. Kandidat masih disimpan untuk eksperimen. Pengujian berikutnya
+   perlu data kalibrasi yang beragam dan set uji lain yang disisihkan.

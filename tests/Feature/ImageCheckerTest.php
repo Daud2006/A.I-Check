@@ -142,6 +142,25 @@ class ImageCheckerTest extends TestCase
         Http::assertSentCount(6);
     }
 
+    public function test_incomplete_image_is_rejected_without_consuming_the_guest_trial(): void
+    {
+        Storage::fake('image-analyses');
+        $this->fakeDetectorPayload($this->detectorPayload([
+            'verdict' => 'UNCERTAIN',
+            'truncated' => true,
+        ]));
+        $cookie = $this->get(route('checker'))->getCookie('aic_guest_trial', decrypt: false);
+        $this->withCredentials()->withUnencryptedCookie('aic_guest_trial', $cookie->getValue());
+
+        $this->postJson(route('checker.trial'), [
+            'image' => UploadedFile::fake()->image('poster.png'),
+        ])->assertUnprocessable()
+            ->assertJsonPath('message', 'File gambar tidak lengkap. Unggah ulang gambar.');
+
+        $this->get(route('checker'))->assertSee('Coba 1 kali gratis tanpa akun.');
+        $this->assertSame([], Storage::disk('image-analyses')->allFiles());
+    }
+
     public function test_detector_preserves_ai_edited_verdict(): void
     {
         Storage::fake('image-analyses');

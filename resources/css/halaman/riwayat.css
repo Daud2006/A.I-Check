@@ -126,7 +126,7 @@
 }
 .baris-riwayat {
     display: grid;
-    grid-template-columns: 1fr 160px 140px 110px;
+    grid-template-columns: minmax(0, 1fr) 160px 110px;
     align-items: center;
     gap: 16px;
     padding: 20px;
@@ -165,23 +165,6 @@
     margin: 4px 0 0;
     color: #64748b;
     font-size: 12px;
-}
-.kepala-skor-riwayat {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 4px;
-    font-size: 12px;
-}
-.lajur-skor-riwayat {
-    height: 6px;
-    overflow: hidden;
-    border-radius: 999px;
-    background: #f1f5f9;
-}
-.isi-skor-riwayat {
-    height: 100%;
-    border-radius: inherit;
-    background: #3b82f6;
 }
 .aksi-riwayat {
     display: flex;
@@ -283,18 +266,12 @@
     font-size: 20px;
 }
 .skor-detail-riwayat {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
     margin-top: 24px;
 }
 .kotak-skor-detail {
     border-radius: 12px;
     background: #eff6ff;
     padding: 16px;
-}
-.kotak-skor-detail.netral {
-    background: #f8fafc;
 }
 .label-skor-detail {
     color: #64748b;
@@ -381,9 +358,6 @@
     }
     .kepala-halaman-riwayat .btn {
         width: 100%;
-    }
-    .skor-detail-riwayat {
-        grid-template-columns: 1fr;
     }
 }
 

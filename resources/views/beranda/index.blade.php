@@ -10,7 +10,7 @@
         <div class="container home-hero-inner">
             <div>
                 <h1 class="home-title">Apakah gambar ini <span class="home-title-accent">dibuat dengan AI?</span></h1>
-                <p class="home-copy">Unggah gambar untuk melihat hasil deteksi dan Probabilitas AI.</p>
+                <p class="home-copy">Unggah gambar untuk memeriksa indikasi AI.</p>
                 <div class="home-actions">
                     <a href="{{ route('checker') }}" class="btn btn-light-blue">Mulai Deteksi Gambar @include('icon', ['name' => 'arrow'])</a>
                 </div>
@@ -31,8 +31,7 @@
                         </div>
                         <div class="scan-score">
                             <div>
-                                <div class="scan-score-label">Probabilitas AI</div>
-                                <div class="scan-score-value">86% · AI-GENERATED</div>
+                                <div class="scan-score-value">AI terdeteksi</div>
                             </div>
                             <div class="scan-score-ring" aria-hidden="true"><span class="scan-score-ring-inner">@include('icon', ['name' => 'spark'])</span></div>
                         </div>
@@ -50,7 +49,7 @@
             <div class="workflow-grid">
                 <article class="workflow-card"><div class="workflow-card-top"><span class="workflow-icon">@include('icon', ['name' => 'upload'])</span></div><h3 class="workflow-title">Pilih gambar</h3><p class="workflow-copy">Unggah gambar JPEG, PNG, atau WebP hingga 10 MB.</p></article>
                 <article class="workflow-card"><div class="workflow-card-top"><span class="workflow-icon">@include('icon', ['name' => 'spark'])</span></div><h3 class="workflow-title">Jalankan analisis</h3><p class="workflow-copy">Tunggu model lokal memeriksa gambar.</p></article>
-                <article class="workflow-card"><div class="workflow-card-top"><span class="workflow-icon">@include('icon', ['name' => 'shield'])</span></div><h3 class="workflow-title">Tinjau hasil</h3><p class="workflow-copy">Lihat kategori dan Probabilitas AI.</p></article>
+                <article class="workflow-card"><div class="workflow-card-top"><span class="workflow-icon">@include('icon', ['name' => 'shield'])</span></div><h3 class="workflow-title">Tinjau hasil</h3><p class="workflow-copy">Lihat apakah sistem mendeteksi indikasi AI.</p></article>
             </div>
         </div>
     </section>

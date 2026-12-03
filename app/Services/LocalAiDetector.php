@@ -298,6 +298,15 @@ class LocalAiDetector
             );
         }
 
+        if ($result['truncated']) {
+            throw new ImageClassificationException(
+                'File gambar tidak lengkap. Unggah ulang gambar.',
+                422,
+                failureType: 'truncated_image',
+                stage: $stage,
+            );
+        }
+
         return [
             'label' => $result['verdict'],
             'score' => round((float) $result['p_ai'], 6),

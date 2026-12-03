@@ -1,0 +1,7 @@
+﻿file,label,element,score_peak,predicted_box_xyxy,reference_box_xyxy,iou
+campuran-logo.png,campuran,logo,0.886,"[461, 0, 768, 410]","[542, 95, 712, 265]",0.2296
+kontrol-logo.png,kontrol,logo,0.7852,"[461, 0, 768, 410]",,0.0
+campuran-ilustrasi.png,campuran,ilustrasi,0.9137,"[230, 307, 538, 717]","[56, 287, 712, 827]",0.3565
+kontrol-ilustrasi.png,kontrol,ilustrasi,0.6937,,,0.0
+campuran-latar.png,campuran,latar,0.9067,"[461, 307, 768, 717]","[0, 230, 768, 880]",0.2521
+kontrol-latar.png,kontrol,latar,0.6103,,,0.0

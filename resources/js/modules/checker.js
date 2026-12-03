@@ -1,5 +1,6 @@
 // Unggah gambar dan tampilkan hanya hasil yang dikembalikan backend.
 import { bukaModalOtorisasi } from './auth.js';
+import { hasilFoto } from './hasil-foto.js';
 
 const inputGambar = document.getElementById('input-gambar');
 const tombolPilihGambar = document.getElementById('tombol-pilih-gambar');
@@ -98,24 +99,7 @@ const tampilkanPesan = (pesan, { error = false, tautanLogin = false, tautanRiway
     }
 };
 const tampilkanPrediksi = (payload) => {
-    const hasil = {
-        'AI-GENERATED': {
-            interpretasi: 'Gambar kemungkinan dibuat dengan AI.',
-            kelas: 'status-ai',
-        },
-        'AI-EDITED': {
-            interpretasi: 'Gambar kemungkinan diedit dengan bantuan AI.',
-            kelas: 'status-ai',
-        },
-        REAL: {
-            interpretasi: 'Model menilai gambar lebih cenderung berasal dari manusia.',
-            kelas: 'status-real',
-        },
-        UNCERTAIN: {
-            interpretasi: 'Model belum cukup yakin untuk menentukan kategori gambar.',
-            kelas: 'status-uncertain',
-        },
-    }[payload.result_label];
+    const hasil = hasilFoto(payload.result_label, payload.prediction_details);
 
     const scoreAI = payload.confidence_score;
 
@@ -142,19 +126,7 @@ const tampilkanPrediksi = (payload) => {
 
     const badge = document.createElement('span');
     badge.className = `status-pill ${hasil.kelas}`;
-    badge.textContent = payload.result_label;
-
-    const skor = document.createElement('div');
-    skor.className = 'probabilitas-hasil';
-    const labelSkor = document.createElement('span');
-    labelSkor.textContent = 'Probabilitas AI';
-    const nilaiSkor = document.createElement('strong');
-    nilaiSkor.textContent = `${(scoreAI * 100).toFixed(2)}%`;
-    skor.append(labelSkor, nilaiSkor);
-
-    const interpretasi = document.createElement('p');
-    interpretasi.className = 'deskripsi-panel';
-    interpretasi.textContent = `${hasil.interpretasi} Hasil ini adalah estimasi model.`;
+    badge.textContent = hasil.label;
 
     const rincian = document.createElement('details');
     rincian.className = 'bagian-keterangan-analisis';
@@ -165,37 +137,23 @@ const tampilkanPrediksi = (payload) => {
     const details = payload.prediction_details && typeof payload.prediction_details === 'object'
         ? payload.prediction_details
         : {};
-    const modelScores = details.per_model && typeof details.per_model === 'object'
-        ? Object.entries(details.per_model)
-            .filter(([, score]) => typeof score === 'number' && Number.isFinite(score))
-            .map(([model, score]) => `${model}: ${(score * 100).toFixed(2)}%`)
-            .join(' · ')
-        : '';
     const metadataEvidence = details.metadata_says_ai === true
         ? `Metadata memuat penanda AI${details.metadata_generator ? ` (${details.metadata_generator})` : ''}.`
-        : 'Tidak ditemukan penanda provenance AI yang dikenali pada metadata gambar.';
-    const basisEvidence = typeof details.basis === 'string' && details.basis !== ''
-        ? `Basis: ${details.basis}.`
-        : 'Rincian basis deteksi tidak tersedia.';
-    const thresholdEvidence = typeof details.threshold === 'number'
-        ? `Operating point ${details.operating_point || 'tidak tersedia'}; ambang AI ${(details.threshold * 100).toFixed(2)}%.`
         : '';
     const waktu = payload.created_at ? new Date(payload.created_at) : null;
     const informasi = [
         payload.id ? `ID analisis: #${payload.id}` : '',
         waktu && !Number.isNaN(waktu.getTime()) ? `Waktu: ${waktu.toLocaleString('id-ID')}` : '',
-        basisEvidence,
-        thresholdEvidence,
-        modelScores ? `Skor per model: ${modelScores}.` : '',
         metadataEvidence,
-    ];
-    for (const item of informasi.filter(Boolean)) {
+    ].filter(Boolean);
+    for (const item of informasi) {
         const baris = document.createElement('p');
         baris.textContent = item;
         rincian.append(baris);
     }
 
-    hasilAnalisis?.replaceChildren(heading, badge, skor, interpretasi, rincian);
+    hasilAnalisis?.replaceChildren(heading, badge);
+    if (informasi.length) hasilAnalisis?.append(rincian);
     if (hasilAnalisis && inputGambar?.dataset.historyUrl && payload.id) {
         const tautan = document.createElement('a');
         const url = new URL(inputGambar.dataset.historyUrl, window.location.href);
