@@ -21,6 +21,7 @@ class BillingAndTransactionsTest extends TestCase
 
     public function test_plan_catalog_uses_active_database_prices_only(): void
     {
+        config(['midtrans.server_key' => self::SERVER_KEY]);
         $this->createPlan();
         $this->createPlan('Disabled Plan', 'disabled-plan', false);
         $this->createPlan('Unsupported Currency', 'usd-plan', true, 'USD');
@@ -28,7 +29,11 @@ class BillingAndTransactionsTest extends TestCase
         $this->get(route('plans.index'))
             ->assertOk()
             ->assertSee('5 analisis</strong> dalam 7 hari berjalan', false)
-            ->assertSee('Prioritas di antrean analisis')
+            ->assertSee('Maksimal <strong>5 MB</strong> per gambar', false)
+            ->assertSee('Maksimal <strong>10 MB</strong> per gambar', false)
+            ->assertDontSee('Prioritas di antrean analisis berlaku untuk semua paket Premium.')
+            ->assertDontSee('Riwayat dan cetak laporan tersedia di semua paket.')
+            ->assertDontSee('Bayar sekali per periode dengan DANA atau QRIS.')
             ->assertSee('Antrean reguler')
             ->assertSee('Premium Bulanan')
             ->assertSee('IDR 29.000,00')

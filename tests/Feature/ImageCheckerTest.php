@@ -105,12 +105,19 @@ class ImageCheckerTest extends TestCase
         Storage::fake('image-analyses');
         $this->fakeDetector();
 
-        $cookie = $this->get(route('checker'))->assertOk()->getCookie('aic_guest_trial', decrypt: false);
+        $cookie = $this->get(route('checker'))
+            ->assertOk()
+            ->assertSee('Maksimal 5 MB')
+            ->getCookie('aic_guest_trial', decrypt: false);
         $this->withCredentials()->withUnencryptedCookie('aic_guest_trial', $cookie->getValue());
 
         $this->postJson(route('checker.trial'), [])->assertUnprocessable();
         $this->postJson(route('checker.trial'), [
-            'image' => UploadedFile::fake()->image('poster.png'),
+            'image' => UploadedFile::fake()->image('too-large.png')->size(5121),
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.image.0', 'Ukuran gambar maksimal 5 MB.');
+        $this->postJson(route('checker.trial'), [
+            'image' => UploadedFile::fake()->image('poster.png')->size(5120),
         ])->assertCreated()
             ->assertJsonPath('status', 'completed')
             ->assertJsonPath('result_label', 'AI-GENERATED');

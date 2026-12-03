@@ -25,8 +25,6 @@ use Throwable;
 
 class CheckerController extends Controller
 {
-    private const UPLOAD_MAX_KILOBYTES = 10240;
-
     private const STORAGE_DISK = 'image-analyses';
 
     private const TRIAL_COOKIE = 'aic_guest_trial';
@@ -41,13 +39,16 @@ class CheckerController extends Controller
             Cookie::queue(Cookie::forever(self::TRIAL_COOKIE, $trialId));
         }
 
+        $quotaSnapshot = $user ? $quota->snapshot($user) : null;
+
         return view('deteksi.index', [
-            'quota' => $user ? $quota->snapshot($user) : null,
+            'quota' => $quotaSnapshot,
+            'uploadLimitMb' => $quota->uploadLimitMb($user, $quotaSnapshot['premium'] ?? null),
             'trialUsed' => $trialId !== null && Cache::has('guest-trial:'.$trialId),
         ]);
     }
 
-    private function validatedImage(Request $request): UploadedFile
+    private function validatedImage(Request $request, int $uploadLimitMb): UploadedFile
     {
         $validated = $request->validate([
             'image' => [
@@ -55,15 +56,15 @@ class CheckerController extends Controller
                 'file',
                 'image',
                 'mimes:jpg,jpeg,png,webp',
-                'max:'.self::UPLOAD_MAX_KILOBYTES,
+                'max:'.($uploadLimitMb * 1024),
             ],
         ], [
             'image.required' => 'Pilih gambar yang akan diunggah.',
             'image.file' => 'File yang dikirim bukan unggahan yang valid.',
             'image.image' => 'File harus berupa gambar yang valid.',
             'image.mimes' => 'Format gambar yang didukung adalah JPEG, PNG, dan WebP.',
-            'image.max' => 'Ukuran gambar maksimal 10 MB.',
-            'image.uploaded' => 'Unggahan gagal. Pastikan ukuran gambar maksimal 10 MB.',
+            'image.max' => "Ukuran gambar maksimal {$uploadLimitMb} MB.",
+            'image.uploaded' => "Unggahan gagal. Pastikan ukuran gambar maksimal {$uploadLimitMb} MB.",
         ]);
 
         return $validated['image'];
@@ -85,7 +86,7 @@ class CheckerController extends Controller
                 ], 403);
             }
 
-            $file = $this->validatedImage($request);
+            $file = $this->validatedImage($request, AnalysisQuotaService::FREE_UPLOAD_LIMIT_MB);
             $disk = Storage::disk(self::STORAGE_DISK);
             $storedPath = null;
 
@@ -138,8 +139,8 @@ class CheckerController extends Controller
 
     public function store(Request $request, AnalysisQuotaService $quota): JsonResponse
     {
-        $file = $this->validatedImage($request);
         $user = $request->user();
+        $file = $this->validatedImage($request, $quota->uploadLimitMb($user));
         $storedPath = null;
 
         try {

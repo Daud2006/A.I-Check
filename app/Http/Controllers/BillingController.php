@@ -38,6 +38,8 @@ class BillingController extends Controller
             'plans' => $plans,
             'account' => $user ? $quota->accountSummary($user) : null,
             'freeLimit' => AnalysisQuotaService::FREE_WEEKLY_LIMIT,
+            'freeUploadLimitMb' => AnalysisQuotaService::FREE_UPLOAD_LIMIT_MB,
+            'premiumUploadLimitMb' => AnalysisQuotaService::PREMIUM_UPLOAD_LIMIT_MB,
             'midtransConfigured' => is_string(config('midtrans.server_key'))
                 && trim((string) config('midtrans.server_key')) !== '',
         ]);
@@ -54,6 +56,7 @@ class BillingController extends Controller
 
         return view('plans.checkout', [
             'plan' => $this->purchasablePlan($plan),
+            'premiumUploadLimitMb' => AnalysisQuotaService::PREMIUM_UPLOAD_LIMIT_MB,
             'paymentAvailable' => $paymentAvailable,
             'paymentMethods' => MidtransSnapClient::PAYMENT_METHODS,
         ]);

@@ -37,7 +37,7 @@
                     <p class="billing-plan-price"><strong>Rp0</strong></p>
                     <ul class="billing-plan-benefits">
                         <li><strong>{{ $freeLimit }} analisis</strong> dalam 7 hari berjalan</li>
-                        <li>Maksimal <strong>10 MB</strong> per gambar</li>
+                        <li>Maksimal <strong>{{ $freeUploadLimitMb }} MB</strong> per gambar</li>
                         <li>Antrean reguler</li>
                     </ul>
                     <a href="{{ route('checker') }}" class="btn btn-secondary">Buka Deteksi Gambar</a>
@@ -62,7 +62,7 @@
                                         <strong>{{ number_format($plan->analysis_limit, 0, ',', '.') }} analisis</strong> dalam 7 hari berjalan
                                     @endif
                                 </li>
-                                <li>Maksimal <strong>10 MB</strong> per gambar</li>
+                                <li>Maksimal <strong>{{ $premiumUploadLimitMb }} MB</strong> per gambar</li>
                             </ul>
 
                             <a href="{{ route('checkout.show', $plan) }}" class="btn btn-primary">Beli</a>
@@ -75,17 +75,6 @@
                     </div>
                 @endif
             </div>
-
-            @if ($plans->isNotEmpty())
-                <p class="billing-payment-note">Prioritas di antrean analisis berlaku untuk semua paket Premium.</p>
-            @endif
-            <p class="billing-payment-note">Riwayat dan cetak laporan tersedia di semua paket.</p>
-
-            @if ($plans->isNotEmpty() && $midtransConfigured)
-                <p class="billing-payment-note">
-                    Bayar sekali per periode dengan DANA atau QRIS. Premium aktif setelah pembayaran terverifikasi.
-                </p>
-            @endif
         </section>
     </div>
 @endsection

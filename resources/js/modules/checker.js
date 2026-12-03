@@ -27,7 +27,8 @@ const pesanChecker = document.getElementById('pesan-checker');
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
 const ringkasanKuota = document.getElementById('ringkasan-kuota');
 
-const ukuranMaksimal = 10 * 1024 * 1024;
+const batasUnggahMb = Number(inputGambar?.dataset.uploadLimitMb);
+const ukuranMaksimal = batasUnggahMb * 1024 * 1024;
 const mimeDidukung = ['image/jpeg', 'image/png', 'image/webp'];
 let fileTerpilih = null;
 let urlPratinjau = '';
@@ -315,7 +316,7 @@ const pilihFile = (file) => {
 
     if (file.size > ukuranMaksimal) {
         resetPemeriksaan();
-        tampilkanPesan('Ukuran gambar maksimal 10 MB.', { error: true });
+        tampilkanPesan(`Ukuran gambar maksimal ${batasUnggahMb} MB.`, { error: true });
         return;
     }
 

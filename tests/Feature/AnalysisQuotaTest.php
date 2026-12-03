@@ -66,6 +66,26 @@ class AnalysisQuotaTest extends TestCase
         $this->assertSame(1, count(Storage::disk('image-analyses')->allFiles()));
     }
 
+    public function test_free_upload_limit_is_five_megabytes_per_image(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('checker'))
+            ->assertOk()
+            ->assertSee('Maksimal 5 MB');
+
+        $this->postJson(route('checker.analyses.store'), [
+            'image' => UploadedFile::fake()->image('too-large.png')->size(5121),
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.image.0', 'Ukuran gambar maksimal 5 MB.');
+
+        $this->postJson(route('checker.analyses.store'), [
+            'image' => UploadedFile::fake()->image('within-limit.png')->size(5120),
+        ])->assertAccepted();
+
+        $this->assertDatabaseCount('usage_records', 1);
+        $this->assertCount(1, Storage::disk('image-analyses')->allFiles());
+    }
+
     public function test_admin_account_has_unlimited_analysis_quota(): void
     {
         $user = User::factory()->create();
@@ -127,9 +147,18 @@ class AnalysisQuotaTest extends TestCase
         $user->payments()->save($payment);
 
         $this->actingAs($user)
-            ->postJson(route('checker.analyses.store'), [
-                'image' => UploadedFile::fake()->image('premium.png'),
-            ])
+            ->get(route('checker'))
+            ->assertOk()
+            ->assertSee('Maksimal 10 MB');
+
+        $this->postJson(route('checker.analyses.store'), [
+            'image' => UploadedFile::fake()->image('too-large.png')->size(10241),
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.image.0', 'Ukuran gambar maksimal 10 MB.');
+
+        $this->postJson(route('checker.analyses.store'), [
+            'image' => UploadedFile::fake()->image('premium.png')->size(10240),
+        ])
             ->assertAccepted()
             ->assertJsonPath('quota.limit', 2)
             ->assertJsonPath('quota.premium', true);
@@ -201,10 +230,14 @@ class AnalysisQuotaTest extends TestCase
         $payment->subscription()->associate($subscription);
         $user->payments()->save($payment);
 
-        $this->actingAs($user)
-            ->postJson(route('checker.analyses.store'), [
-                'image' => UploadedFile::fake()->image('unpaid-premium.png'),
-            ])
+        $this->actingAs($user)->postJson(route('checker.analyses.store'), [
+            'image' => UploadedFile::fake()->image('too-large.png')->size(5121),
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.image.0', 'Ukuran gambar maksimal 5 MB.');
+
+        $this->postJson(route('checker.analyses.store'), [
+            'image' => UploadedFile::fake()->image('unpaid-premium.png'),
+        ])
             ->assertAccepted()
             ->assertJsonPath('quota.limit', 5)
             ->assertJsonPath('quota.premium', false);

@@ -47,7 +47,7 @@
                 <h2 class="section-title">Cara kerja</h2>
             </div>
             <div class="workflow-grid">
-                <article class="workflow-card"><div class="workflow-card-top"><span class="workflow-icon">@include('icon', ['name' => 'upload'])</span></div><h3 class="workflow-title">Pilih gambar</h3><p class="workflow-copy">Unggah gambar JPEG, PNG, atau WebP hingga 10 MB.</p></article>
+                <article class="workflow-card"><div class="workflow-card-top"><span class="workflow-icon">@include('icon', ['name' => 'upload'])</span></div><h3 class="workflow-title">Pilih gambar</h3><p class="workflow-copy">Unggah gambar JPEG, PNG, atau WebP.</p></article>
                 <article class="workflow-card"><div class="workflow-card-top"><span class="workflow-icon">@include('icon', ['name' => 'spark'])</span></div><h3 class="workflow-title">Jalankan analisis</h3><p class="workflow-copy">Tunggu model lokal memeriksa gambar.</p></article>
                 <article class="workflow-card"><div class="workflow-card-top"><span class="workflow-icon">@include('icon', ['name' => 'shield'])</span></div><h3 class="workflow-title">Tinjau hasil</h3><p class="workflow-copy">Lihat apakah sistem mendeteksi indikasi AI.</p></article>
             </div>

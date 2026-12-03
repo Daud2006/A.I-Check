@@ -14,6 +14,25 @@ class AnalysisQuotaService
 {
     public const FREE_WEEKLY_LIMIT = 5;
 
+    public const FREE_UPLOAD_LIMIT_MB = 5;
+
+    public const PREMIUM_UPLOAD_LIMIT_MB = 10;
+
+    public function uploadLimitMb(?User $user, ?bool $premium = null): int
+    {
+        if ($user === null) {
+            return self::FREE_UPLOAD_LIMIT_MB;
+        }
+
+        if ($user->role === User::ROLE_ADMIN) {
+            return self::PREMIUM_UPLOAD_LIMIT_MB;
+        }
+
+        $premium ??= $user->subscriptions()->currentlyEntitled(CarbonImmutable::now())->exists();
+
+        return $premium ? self::PREMIUM_UPLOAD_LIMIT_MB : self::FREE_UPLOAD_LIMIT_MB;
+    }
+
     /**
      * @return array{limit: int|null, used: int, remaining: int|null, resets_at: string|null, premium: bool}
      */
